@@ -49,6 +49,38 @@ services:
       - BACKEND_CORS_ORIGINS=${BACKEND_CORS_ORIGINS:-http://localhost,https://localhost,http://localhost:8000,http://127.0.0.1:8000}
       - AUTO_SEED_DEMO_DATA=${AUTO_SEED_DEMO_DATA:-false}
       - TRUST_PROXY_HEADERS=${TRUST_PROXY_HEADERS:-false}
+      - TRUSTED_PROXY_IPS=${TRUSTED_PROXY_IPS:-127.0.0.1/32,::1/128}
+      - APP_PUBLIC_BASE_URL=${APP_PUBLIC_BASE_URL:-http://localhost:8000}
+      - EXPOSE_DEV_OTP_HINT=${EXPOSE_DEV_OTP_HINT:-false}
+      - ALLOW_UNVERIFIED_DEV_WEBHOOKS=${ALLOW_UNVERIFIED_DEV_WEBHOOKS:-false}
+      - DISABLE_DOCS_IN_PROD=${DISABLE_DOCS_IN_PROD:-true}
+      - ALLOW_CONSOLE_NOTIFICATIONS_IN_PROD=${ALLOW_CONSOLE_NOTIFICATIONS_IN_PROD:-false}
+      - DEFAULT_REGION_CODE=${DEFAULT_REGION_CODE:-GLOBAL}
+      - TAX_DISPLAY_MODE=${TAX_DISPLAY_MODE:-exclusive}
+      - RATE_LIMIT_PER_MINUTE=${RATE_LIMIT_PER_MINUTE:-120}
+      - AUTH_RATE_LIMIT_PER_MINUTE=${AUTH_RATE_LIMIT_PER_MINUTE:-20}
+      - WEB_CONCURRENCY=${WEB_CONCURRENCY:-2}
+      - PAYMENT_PROVIDER=${PAYMENT_PROVIDER:-mock}
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY:-}
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET:-}
+      - SSLCOMMERZ_STORE_ID=${SSLCOMMERZ_STORE_ID:-}
+      - SSLCOMMERZ_STORE_PASSWD=${SSLCOMMERZ_STORE_PASSWD:-}
+      - SSLCOMMERZ_SANDBOX=${SSLCOMMERZ_SANDBOX:-true}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - SMTP_FROM_EMAIL=${SMTP_FROM_EMAIL:-noreply@plan-e.travel}
+      - SMTP_USE_TLS=${SMTP_USE_TLS:-true}
+      - GOOGLE_OAUTH_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID:-}
+      - GOOGLE_OAUTH_CLIENT_SECRET=${GOOGLE_OAUTH_CLIENT_SECRET:-}
+      - GOOGLE_OAUTH_REDIRECT_URI=${GOOGLE_OAUTH_REDIRECT_URI:-}
+      - SMS_WEBHOOK_URL=${SMS_WEBHOOK_URL:-}
+      - SMS_API_KEY=${SMS_API_KEY:-}
+      - S3_BUCKET=${S3_BUCKET:-}
+      - S3_ENDPOINT_URL=${S3_ENDPOINT_URL:-}
+      - S3_ACCESS_KEY_ID=${S3_ACCESS_KEY_ID:-}
+      - S3_SECRET_ACCESS_KEY=${S3_SECRET_ACCESS_KEY:-}
       - MAPBOX_ACCESS_TOKEN=${MAPBOX_ACCESS_TOKEN:-}
       - PLATFORM_FEE_PERCENTAGE=${PLATFORM_FEE_PERCENTAGE:-5.0}
       - DEFAULT_TAX_PERCENTAGE=${DEFAULT_TAX_PERCENTAGE:-8.5}
@@ -99,7 +131,7 @@ services:
     security_opt:
       - no-new-privileges:true
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/nginx.conf:/etc/nginx/nginx.http.conf:ro
       - ./nginx/nginx.tls.conf:/etc/nginx/nginx.tls.conf:ro
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ./nginx/docker-entrypoint-tls.sh:/docker-entrypoint.d/40-enable-tls.sh:ro
@@ -112,7 +144,7 @@ services:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/nginx-health"]
       interval: 15s
       timeout: 5s
       retries: 3

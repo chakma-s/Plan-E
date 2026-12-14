@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
+import secrets
 import uuid
 from typing import Any, Optional, Union
 import jwt
@@ -73,3 +74,42 @@ def decode_access_token(token: str) -> Optional[dict]:
         return payload
     except (jwt.PyJWTError, Exception):
         return None
+
+
+def create_oauth_state_token(provider: str = "google", ttl_seconds: int = 600) -> tuple[str, str]:
+    """Generate a domain-separated signed OAuth state JWT paired with a random cookie nonce."""
+    nonce = secrets.token_urlsafe(24)
+    expire = datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds)
+    payload = {
+        "exp": expire,
+        "iat": datetime.now(timezone.utc),
+        "nonce": nonce,
+        "provider": provider,
+        "purpose": "oauth_state_v1",
+    }
+    state_jwt = jwt.encode(payload, _derive_purpose_key(b"plane-oauth-state-v1"), algorithm="HS256")
+    return state_jwt, nonce
+
+
+def verify_oauth_state_token(
+    state_token: Optional[str],
+    cookie_nonce: Optional[str],
+    provider: str = "google",
+) -> bool:
+    """Validate signed OAuth state JWT and bind it in constant time to the HttpOnly cookie nonce."""
+    if not state_token or not cookie_nonce:
+        return False
+    try:
+        payload = jwt.decode(
+            state_token,
+            _derive_purpose_key(b"plane-oauth-state-v1"),
+            algorithms=["HS256"],
+            options={"require": ["exp", "iat", "nonce", "provider", "purpose"]},
+        )
+    except (jwt.PyJWTError, Exception):
+        return False
+
+    if payload.get("purpose") != "oauth_state_v1" or payload.get("provider") != provider:
+        return False
+    nonce_claim = str(payload.get("nonce") or "")
+    return bool(nonce_claim) and hmac.compare_digest(nonce_claim, cookie_nonce)

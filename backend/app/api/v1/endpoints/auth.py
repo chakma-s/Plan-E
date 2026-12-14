@@ -1,11 +1,17 @@
 import secrets
 from typing import Optional
-from fastapi import APIRouter, Depends, Request, Response, status
+from urllib.parse import urlencode
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import create_access_token
+from app.core.security import (
+    create_access_token,
+    create_oauth_state_token,
+    verify_oauth_state_token,
+)
 from app.schemas.user import (
     UserCreate,
     UserLogin,
@@ -144,4 +150,106 @@ async def verify_otp(
     token = await AuthService.verify_otp(db, verify_in)
     _set_session_cookie(response, token.access_token, resolve_portal_context(request))
     return APIResponse(message="Authentication verified successfully.", data=token)
+
+
+OAUTH_STATE_COOKIE_NAME = "plane_oauth_state"
+
+
+def _consumer_oauth_redirect(query_param: str, value: str, clear_state: bool = False) -> RedirectResponse:
+    resp = RedirectResponse(
+        url=f"/consumer?{urlencode({query_param: value})}",
+        status_code=status.HTTP_302_FOUND,
+    )
+    if clear_state:
+        resp.delete_cookie(key=OAUTH_STATE_COOKIE_NAME, path="/api/v1/auth/oauth")
+    return resp
+
+
+@router.get("/oauth/providers", response_model=APIResponse[dict])
+async def get_oauth_providers():
+    """Advertise enabled third-party OAuth providers without exposing secrets."""
+    google_ready = bool(
+        (settings.GOOGLE_OAUTH_CLIENT_ID or "").strip()
+        and (settings.GOOGLE_OAUTH_CLIENT_SECRET or "").strip()
+    )
+    return APIResponse(data={"google": google_ready, "apple": False})
+
+
+@router.get("/oauth/google/login")
+async def google_oauth_login(request: Request):
+    """Start server-side Google OAuth 2.0 Authorization Code flow with signed state."""
+    client_id = (settings.GOOGLE_OAUTH_CLIENT_ID or "").strip()
+    client_secret = (settings.GOOGLE_OAUTH_CLIENT_SECRET or "").strip()
+    if not client_id or not client_secret:
+        return _consumer_oauth_redirect("auth_error", "google_not_configured")
+
+    state_token, nonce = create_oauth_state_token(provider="google", ttl_seconds=600)
+    redirect_uri = AuthService.resolve_google_redirect_uri(request)
+    auth_url = "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode(
+        {
+            "client_id": client_id,
+            "redirect_uri": redirect_uri,
+            "response_type": "code",
+            "scope": "openid email profile",
+            "state": state_token,
+            "prompt": "select_account",
+        }
+    )
+
+    is_prod = (settings.ENVIRONMENT or "").strip().lower() == "production"
+    resp = RedirectResponse(url=auth_url, status_code=status.HTTP_302_FOUND)
+    resp.set_cookie(
+        key=OAUTH_STATE_COOKIE_NAME,
+        value=nonce,
+        httponly=True,
+        samesite="lax",
+        secure=is_prod,
+        max_age=600,
+        path="/api/v1/auth/oauth",
+    )
+    return resp
+
+
+@router.get("/oauth/google/callback")
+async def google_oauth_callback(
+    request: Request,
+    code: Optional[str] = None,
+    state: Optional[str] = None,
+    error: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+):
+    """Complete Google OAuth callback, mint consumer HttpOnly session cookie, and redirect safely."""
+    if error:
+        return _consumer_oauth_redirect("auth_error", "google_cancelled", clear_state=True)
+
+    cookie_nonce = request.cookies.get(OAUTH_STATE_COOKIE_NAME)
+    if not code or not verify_oauth_state_token(state, cookie_nonce, provider="google"):
+        return _consumer_oauth_redirect("auth_error", "google_state_invalid", clear_state=True)
+
+    try:
+        redirect_uri = AuthService.resolve_google_redirect_uri(request)
+        user = await AuthService.authenticate_google_user(db, code=code, redirect_uri=redirect_uri)
+    except HTTPException as exc:
+        detail_code = str(exc.detail or "google_auth_failed")
+        allowed_codes = {
+            "google_email_unverified",
+            "account_inactive",
+            "google_privileged_account",
+            "google_auth_failed",
+        }
+        return _consumer_oauth_redirect(
+            "auth_error",
+            detail_code if detail_code in allowed_codes else "google_auth_failed",
+            clear_state=True,
+        )
+    except Exception:
+        return _consumer_oauth_redirect("auth_error", "google_auth_failed", clear_state=True)
+
+    access_token = create_access_token(
+        subject=str(user.id),
+        token_version=getattr(user, "token_version", 0),
+    )
+    resp = _consumer_oauth_redirect("auth_status", "google_success", clear_state=True)
+    _set_session_cookie(resp, access_token, portal_ctx="consumer")
+    return resp
 

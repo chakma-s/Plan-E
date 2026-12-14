@@ -16,6 +16,6 @@ COPY web_portal/assets /usr/share/nginx/html/assets
 EXPOSE 80 443
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=5s --retries=3 \
-  CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+  CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1/nginx-health"]
 
 CMD ["nginx", "-g", "daemon off;"]

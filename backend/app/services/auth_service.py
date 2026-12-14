@@ -1,10 +1,12 @@
+import ipaddress
 import uuid
 import secrets
 from datetime import datetime, timezone, timedelta
 from typing import Optional
+import httpx
 from sqlalchemy import select, update, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi import HTTPException, status
+from fastapi import HTTPException, Request, status
 
 from app.models.user import User, VendorProfile, UserRole, OTPVerification
 from app.schemas.user import (
@@ -354,4 +356,130 @@ class AuthService:
             token_type="bearer",
             user=UserResponse.model_validate(user),
         )
+
+    @staticmethod
+    def resolve_google_redirect_uri(request: Request) -> str:
+        """Compute canonical Google OAuth callback URL, honoring explicit override or trusted proxy headers."""
+        if settings.GOOGLE_OAUTH_REDIRECT_URI:
+            return settings.GOOGLE_OAUTH_REDIRECT_URI.strip().rstrip("/")
+
+        env_norm = (settings.ENVIRONMENT or "").strip().lower()
+        if env_norm == "production" and settings.APP_PUBLIC_BASE_URL:
+            return f"{settings.APP_PUBLIC_BASE_URL.strip().rstrip('/')}/api/v1/auth/oauth/google/callback"
+
+        scheme = request.url.scheme or "http"
+        host = request.headers.get("host") or request.url.netloc
+
+        if settings.TRUST_PROXY_HEADERS:
+            peer_ip = request.client.host if request.client else ""
+            is_trusted_peer = False
+            try:
+                peer_addr = ipaddress.ip_address(peer_ip)
+                for cidr in (settings.TRUSTED_PROXY_IPS or []):
+                    if peer_addr in ipaddress.ip_network(str(cidr).strip(), strict=False):
+                        is_trusted_peer = True
+                        break
+            except ValueError:
+                is_trusted_peer = False
+
+            if is_trusted_peer:
+                fwd_proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+                if fwd_proto in ("http", "https"):
+                    scheme = fwd_proto
+                fwd_host = (request.headers.get("x-forwarded-host") or "").split(",")[0].strip()
+                if fwd_host:
+                    host = fwd_host
+
+        return f"{scheme}://{host}/api/v1/auth/oauth/google/callback"
+
+    @staticmethod
+    async def fetch_google_userinfo(code: str, redirect_uri: str) -> dict:
+        """Exchange Google OAuth authorization code and fetch verified userinfo profile."""
+        if not settings.GOOGLE_OAUTH_CLIENT_ID or not settings.GOOGLE_OAUTH_CLIENT_SECRET:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Google OAuth is not configured.",
+            )
+
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            token_resp = await client.post(
+                "https://oauth2.googleapis.com/token",
+                data={
+                    "client_id": settings.GOOGLE_OAUTH_CLIENT_ID,
+                    "client_secret": settings.GOOGLE_OAUTH_CLIENT_SECRET,
+                    "code": code,
+                    "redirect_uri": redirect_uri,
+                    "grant_type": "authorization_code",
+                },
+            )
+            if token_resp.status_code != 200:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="google_auth_failed",
+                )
+            token_data = token_resp.json()
+            access_token = (token_data.get("access_token") or "").strip()
+            if not access_token:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="google_auth_failed",
+                )
+
+            info_resp = await client.get(
+                "https://openidconnect.googleapis.com/v1/userinfo",
+                headers={"Authorization": f"Bearer {access_token}"},
+            )
+            if info_resp.status_code != 200:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="google_auth_failed",
+                )
+            return info_resp.json()
+
+    @classmethod
+    async def authenticate_google_user(
+        cls, db: AsyncSession, code: str, redirect_uri: str
+    ) -> User:
+        """Authenticate or provision a CUSTOMER user from verified Google OIDC profile claims."""
+        profile = await cls.fetch_google_userinfo(code=code, redirect_uri=redirect_uri)
+        raw_email = (profile.get("email") or "").strip().lower()
+        email_verified = profile.get("email_verified") is True
+        if not raw_email or not email_verified:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="google_email_unverified",
+            )
+
+        user = await cls.get_user_by_email(db, raw_email)
+        if user:
+            if not user.is_active:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="account_inactive",
+                )
+            if user.role in (UserRole.ADMIN, UserRole.VENDOR):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="google_privileged_account",
+                )
+            if not user.is_verified:
+                user.is_verified = True
+                await db.commit()
+                await db.refresh(user)
+            return user
+
+        display_name = (profile.get("name") or raw_email.split("@")[0].capitalize()).strip()[:255]
+        user = User(
+            email=raw_email,
+            password_hash=get_password_hash(secrets.token_urlsafe(32)),
+            full_name=display_name or "Traveler",
+            phone_number=None,
+            role=UserRole.CUSTOMER,
+            is_active=True,
+            is_verified=True,
+        )
+        db.add(user)
+        await db.commit()
+        await db.refresh(user)
+        return user
 

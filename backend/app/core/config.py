@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "super-secret-jwt-key-for-plane-ota-development-change-in-prod"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60  # 1 hour default session lifetime
+    GOOGLE_OAUTH_CLIENT_ID: Optional[str] = None
+    GOOGLE_OAUTH_CLIENT_SECRET: Optional[str] = None
+    GOOGLE_OAUTH_REDIRECT_URI: Optional[str] = None
 
     # Multi-Region & Global Compliance
     DEFAULT_REGION_CODE: str = "GLOBAL"  # e.g. US, EU, GB, IN, BD, AE, GLOBAL

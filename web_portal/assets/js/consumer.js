@@ -482,6 +482,8 @@ async function initConsumerApp() {
   const urlParams = new URLSearchParams(window.location.search);
   const bookingStatusParam = (urlParams.get('booking_status') || '').trim().toLowerCase();
   const bookingCodeParam = (urlParams.get('code') || '').trim();
+  const authStatusParam = (urlParams.get('auth_status') || '').trim().toLowerCase();
+  const authErrorParam = (urlParams.get('auth_error') || '').trim().toLowerCase();
   const initialJourney = urlParams.get('journey') || localStorage.getItem('plane_active_journey') || 'hotel';
   const initialQuery = urlParams.get('destination') || urlParams.get('city') || '';
   if (initialQuery) {
@@ -500,6 +502,28 @@ async function initConsumerApp() {
 
   if (bookingStatusParam) {
     handleBookingCallbackStatus(bookingStatusParam, bookingCodeParam);
+  } else if (authStatusParam || authErrorParam) {
+    handleOAuthCallbackStatus(authStatusParam, authErrorParam);
+  }
+}
+
+function handleOAuthCallbackStatus(authStatus, authError) {
+  hideSplashScreen();
+  if (authStatus === 'google_success') {
+    showToast('Signed in cleanly with Google!');
+  } else if (authError) {
+    const errorMap = {
+      google_cancelled: 'Google sign-in was cancelled.',
+      google_not_configured: 'Google OAuth is not configured on the server yet. Please sign in with Email or Instant OTP.',
+      google_state_invalid: 'Google sign-in session expired or failed state check. Please try again.',
+      google_email_unverified: 'Your Google account email must be verified before signing in.',
+      google_privileged_account: 'Vendor and Admin accounts must sign in using Email and Password.',
+      account_inactive: 'This account is inactive.',
+    };
+    showToast(errorMap[authError] || 'Google sign-in could not be completed. Please try Email or Instant OTP.');
+  }
+  if (window.history && typeof window.history.replaceState === 'function') {
+    window.history.replaceState({}, document.title, window.location.pathname);
   }
 }
 
@@ -575,7 +599,28 @@ async function performLogin(email, password) {
   }
 }
 
+let oauthProvidersCache = null;
+
 async function handleSocialLogin(provider) {
+  if (String(provider || '').toLowerCase() === 'google') {
+    try {
+      if (!oauthProvidersCache) {
+        const res = await fetch(`${API_BASE}/auth/oauth/providers`);
+        const json = await res.json();
+        oauthProvidersCache = (json && json.data) || {};
+      }
+      if (oauthProvidersCache.google) {
+        showToast('Redirecting to Google sign-in...');
+        window.location.assign(`${API_BASE}/auth/oauth/google/login`);
+        return;
+      }
+      showToast('Google OAuth is not configured yet (set GOOGLE_OAUTH_CLIENT_ID & SECRET). Please sign in with Email or Instant OTP.');
+      switchAuthMode('otp');
+      return;
+    } catch (e) {
+      console.error('OAuth provider lookup error:', e);
+    }
+  }
   showToast(`${provider} OAuth is not yet enabled. Please sign in with Email or Instant OTP.`);
   switchAuthMode('otp');
 }
