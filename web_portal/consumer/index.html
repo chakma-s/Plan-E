@@ -5,531 +5,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Plan-E — Traveler Experience (Consumer App)</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: '#4A062e',
-            darkbg: '#000000',
-            darkcard: '#121212',
-            darkborder: '#2a2a2a'
-          }
-        }
-      }
-    }
-  </script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <!-- Interactive Map Engine (Leaflet + Carto Tiles) -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap');
-
-    html,
-    body {
-      height: 100%;
-      height: 100dvh;
-      margin: 0;
-      padding: 0;
-      overflow: hidden;
-      overscroll-behavior: none;
-    }
-
-    header {
-      padding-top: max(env(safe-area-inset-top, 0px), 0px);
-    }
-
-    body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-    }
-
-    .active-tab {
-      box-shadow: 0 4px 14px 0 rgba(74, 6, 46, 0.45);
-    }
-
-    .leaflet-pane {
-      z-index: 10 !important;
-    }
-
-    .leaflet-top,
-    .leaflet-bottom {
-      z-index: 11 !important;
-    }
-
-    .custom-map-pin {
-      background: none;
-      border: none;
-    }
-
-    /* Sleek scrollbar matching locked layout */
-    .custom-scrollbar::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-
-    .custom-scrollbar::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: rgba(156, 163, 175, 0.35);
-      border-radius: 9999px;
-    }
-
-    .dark .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.16);
-    }
-
-    html {
-      scrollbar-gutter: stable;
-    }
-
-    .scroll-contained {
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior-y: contain;
-    }
-
-    @keyframes splashProgress {
-      0% {
-        transform: translateX(-100%);
-        width: 30%;
-      }
-
-      50% {
-        transform: translateX(50%);
-        width: 60%;
-      }
-
-      100% {
-        transform: translateX(200%);
-        width: 30%;
-      }
-    }
-
-    .splash-progress-bar {
-      animation: splashProgress 1.4s ease-in-out infinite;
-    }
-
-    .theme-transitioning,
-    .theme-transitioning *,
-    .theme-transitioning *::before,
-    .theme-transitioning *::after {
-      transition: none !important;
-    }
-
-    /* =========================================================================
-       PLAN-E AUTHENTIC ARCHITECTURAL DESIGN (INVERTED/OPTIMIZED FOR LIGHT THEME)
-       Modeled directly on the Dark Theme search ribbon:
-       - Outer Container: Pure white card (#ffffff) with crisp 1px border (#cbd5e1)
-       - Inner Segment Pills: Inset surface (#f8fafc) with subtle 1px border (#cbd5e1)
-       - Active View Toggle: Crisp high-contrast border and highlighted background
-       - Typography: Slate-900 (#0f172a) text, Slate-700 (#334155) icons, Slate-500 (#64748b) placeholder
-       - Authentic Brand Accents: Deep luxury plum brand (#4A062e)
-       - Dark theme strictly preserved without any alteration.
-       ========================================================================= */
-
-    /* 1. Search Bar Container (Exact Mirror of Dark Theme, Inverted for Light) */
-    html:not(.dark) #searchBarContainer {
-      background-color: #ffffff !important;
-      border: 1px solid #cbd5e1 !important;
-      border-radius: 16px !important;
-      padding: 8px 12px !important;
-      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.03) !important;
-    }
-
-    html:not(.dark) #desktopSearchRibbon {
-      gap: 10px !important;
-    }
-
-    /* Inner Segment Pills (Mirroring #1a1a1a with #333 border from dark theme) */
-    html:not(.dark) #desktopSearchRibbon > div,
-    html:not(.dark) #desktopSearchRibbon > button {
-      background-color: #f8fafc !important;
-      border: 1px solid #cbd5e1 !important;
-      border-radius: 12px !important;
-      color: #0f172a !important;
-      font-weight: 600 !important;
-      transition: all 0.15s ease-in-out !important;
-    }
-
-    /* Seamless Search Input (No inner rectangular box, keeps clean text strings) */
-    html:not(.dark) #desktopSearchRibbon input,
-    html:not(.dark) #mobileSearchRibbon input,
-    html:not(.dark) #searchBarContainer input,
-    html:not(.dark) #destinationInputDesktop,
-    html:not(.dark) #destinationInput {
-      border: none !important;
-      outline: none !important;
-      background: transparent !important;
-      box-shadow: none !important;
-      color: #0f172a !important;
-      font-weight: 600 !important;
-      padding: 0 !important;
-    }
-
-    html:not(.dark) #desktopSearchRibbon input:focus,
-    html:not(.dark) #mobileSearchRibbon input:focus,
-    html:not(.dark) #searchBarContainer input:focus {
-      border: none !important;
-      outline: none !important;
-      box-shadow: none !important;
-    }
-
-    html:not(.dark) #desktopSearchRibbon input::placeholder,
-    html:not(.dark) #mobileSearchRibbon input::placeholder {
-      color: #64748b !important;
-      font-weight: 500 !important;
-    }
-
-    html:not(.dark) #desktopSearchRibbon > div i,
-    html:not(.dark) #desktopSearchRibbon > button i {
-      color: #334155 !important;
-    }
-
-    html:not(.dark) #desktopSearchRibbon > button:hover {
-      background-color: #ffffff !important;
-      border-color: #94a3b8 !important;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06) !important;
-    }
-
-    html:not(.dark) #desktopSearchRibbon > div:focus-within {
-      background-color: #ffffff !important;
-      border-color: #4A062e !important;
-      box-shadow: 0 0 0 2px rgba(74, 6, 46, 0.12) !important;
-    }
-
-    /* View Toggle Button: Inactive state (Showing "Map") */
-    html:not(.dark) #mapToggleBtnDesktop {
-      background-color: #f8fafc !important;
-      border: 1px solid #cbd5e1 !important;
-      color: #0f172a !important;
-    }
-
-    /* View Toggle Button: Active state (Showing "List" with highlighted border like Dark Theme) */
-    html:not(.dark) #mapToggleBtnDesktop.bg-slate-200,
-    html:not(.dark) #mapToggleBtn.bg-slate-200 {
-      background-color: #0f172a !important;
-      border: 1.5px solid #0f172a !important;
-      color: #ffffff !important;
-      font-weight: 800 !important;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15) !important;
-    }
-
-    html:not(.dark) #mapToggleBtnDesktop.bg-slate-200 i,
-    html:not(.dark) #mapToggleBtnDesktop.bg-slate-200 span,
-    html:not(.dark) #mapToggleBtn.bg-slate-200 i,
-    html:not(.dark) #mapToggleBtn.bg-slate-200 span {
-      color: #ffffff !important;
-    }
-
-    html:not(.dark) #mapToggleBtnDesktop.bg-slate-200:hover,
-    html:not(.dark) #mapToggleBtn.bg-slate-200:hover {
-      background-color: #1e293b !important;
-      border-color: #1e293b !important;
-    }
-
-    /* Mobile Search Ribbon */
-    html:not(.dark) #mobileSearchRibbon {
-      gap: 6px !important;
-    }
-
-    html:not(.dark) #mobileSearchRibbon > div {
-      background-color: #f8fafc !important;
-      border: 1px solid #cbd5e1 !important;
-      border-radius: 10px !important;
-      color: #0f172a !important;
-      margin-bottom: 6px !important;
-    }
-
-    html:not(.dark) #mobileSearchRibbon input {
-      color: #0f172a !important;
-      font-weight: 600 !important;
-    }
-
-    html:not(.dark) #mobileSearchRibbon input::placeholder {
-      color: #64748b !important;
-      font-weight: 500 !important;
-    }
-
-    html:not(.dark) #mobileSearchRibbon button {
-      background-color: #f8fafc !important;
-      border: 1px solid #cbd5e1 !important;
-      border-radius: 10px !important;
-      color: #0f172a !important;
-      font-weight: 600 !important;
-    }
-
-    html:not(.dark) #mobileSearchRibbon button:hover {
-      background-color: #ffffff !important;
-      border-color: #94a3b8 !important;
-    }
-
-    /* 2. Journey Segmented Switcher */
-    html:not(.dark) #desktopJourneySwitcher,
-    html:not(.dark) #mobileJourneySwitcherRow {
-      border: 1px solid #cbd5e1 !important;
-      background-color: #f1f5f9 !important;
-      border-radius: 16px !important;
-      padding: 4px !important;
-    }
-
-    html:not(.dark) #desktopJourneySwitcher button.active-tab,
-    html:not(.dark) #mobileJourneySwitcherRow button.active-tab {
-      background-color: #4A062e !important;
-      color: #ffffff !important;
-      border: 1px solid rgba(255, 255, 255, 0.2) !important;
-      box-shadow: 0 1px 3px rgba(74, 6, 46, 0.25) !important;
-    }
-
-    html:not(.dark) #desktopJourneySwitcher button:not(.active-tab),
-    html:not(.dark) #mobileJourneySwitcherRow button:not(.active-tab) {
-      color: #475569 !important;
-    }
-
-    html:not(.dark) #desktopJourneySwitcher button:not(.active-tab):hover,
-    html:not(.dark) #mobileJourneySwitcherRow button:not(.active-tab):hover {
-      color: #0f172a !important;
-      background-color: #ffffff !important;
-    }
-
-    /* 3. Outer Component & Section Boundaries */
-    html:not(.dark) header {
-      border-bottom: 1px solid #e2e8f0 !important;
-      background-color: rgba(255, 255, 255, 0.95) !important;
-    }
-
-    html:not(.dark) .property-card {
-      border: 1.5px solid #cbd5e1 !important;
-      background-color: #ffffff !important;
-      border-radius: 16px !important;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03) !important;
-    }
-
-    html:not(.dark) .property-card:hover {
-      border-color: #94a3b8 !important;
-      box-shadow: 0 6px 16px -2px rgba(0, 0, 0, 0.08) !important;
-    }
-
-    html:not(.dark) #mapViewContainer {
-      border: 1.5px solid #cbd5e1 !important;
-      border-radius: 16px !important;
-    }
-
-    html:not(.dark) #bottomNav {
-      border-top: 1px solid #e2e8f0 !important;
-      background-color: rgba(255, 255, 255, 0.95) !important;
-    }
-
-    /* Modals & Dialog Containers */
-    html:not(.dark) #propertyDetailModal > div,
-    html:not(.dark) #checkoutModal > div,
-    html:not(.dark) #voucherModal > div,
-    html:not(.dark) #itineraryModal > div,
-    html:not(.dark) #filtersModal > div,
-    html:not(.dark) #guideModal > div,
-    html:not(.dark) #authModal > div,
-    html:not(.dark) #reviewModal > div,
-    html:not(.dark) #successModal > div,
-    html:not(.dark) #lightboxModal > div {
-      border: 1.5px solid #cbd5e1 !important;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.05) !important;
-    }
-
-    /* Room Cards inside Detail Modal */
-    html:not(.dark) #detailRoomsList > div {
-      border: 1.5px solid #cbd5e1 !important;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
-    }
-
-    html:not(.dark) #detailRoomsList > div:hover {
-      border-color: #94a3b8 !important;
-    }
-
-    /* 4. Action Buttons & Badges (Matching Plan-E Brand Identity) */
-    html:not(.dark) .property-card button.bg-brand,
-    html:not(.dark) #detailStickyBar button.bg-brand,
-    html:not(.dark) #checkoutModal button[type="submit"] {
-      background-color: #4A062e !important;
-      border-color: rgba(255, 255, 255, 0.2) !important;
-      color: #ffffff !important;
-      box-shadow: 0 2px 6px rgba(74, 6, 46, 0.25) !important;
-    }
-
-    html:not(.dark) .property-card button.bg-brand:hover,
-    html:not(.dark) #detailStickyBar button.bg-brand:hover,
-    html:not(.dark) #checkoutModal button[type="submit"]:hover {
-      background-color: #66093F !important;
-    }
-
-    /* Secondary Action "Show on Map" */
-    html:not(.dark) .property-card button:not(.bg-brand) {
-      border: 1px solid #cbd5e1 !important;
-      color: #0f172a !important;
-      background-color: #ffffff !important;
-    }
-
-    html:not(.dark) .property-card button:not(.bg-brand):hover {
-      background-color: #f1f5f9 !important;
-      border-color: #94a3b8 !important;
-    }
-
-    /* Instant Booking Badges */
-    html:not(.dark) .property-card span.bg-brand {
-      background-color: #4A062e !important;
-      color: #ffffff !important;
-      border-color: rgba(255, 255, 255, 0.2) !important;
-    }
-
-    /* Bottom-Right Nightly Price Badge */
-    html:not(.dark) .property-card span.bg-black\/75 {
-      background-color: rgba(0, 0, 0, 0.75) !important;
-      color: #ffffff !important;
-    }
-
-    /* Amenity Chips */
-    html:not(.dark) .property-card span.bg-slate-100 {
-      border: 1px solid #e2e8f0 !important;
-      background-color: #f1f5f9 !important;
-      color: #334155 !important;
-    }
-
-    /* Card Inner Hairline Divider */
-    html:not(.dark) .property-card .border-t {
-      border-top: 1px solid #f1f5f9 !important;
-    }
-
-    /* Header Action Buttons */
-    html:not(.dark) #desktopTripsBtn,
-    html:not(.dark) #authHeaderBtn,
-    html:not(.dark) header button {
-      border: 1px solid #cbd5e1 !important;
-      background-color: #f8fafc !important;
-      color: #0f172a !important;
-    }
-
-    html:not(.dark) #desktopTripsBtn:hover,
-    html:not(.dark) #authHeaderBtn:hover,
-    html:not(.dark) header button:hover {
-      border-color: #94a3b8 !important;
-      background-color: #ffffff !important;
-    }
-
-    /* Map View Inner Controls */
-    html:not(.dark) #mapViewContainer > div:first-child {
-      border-bottom: 1px solid #e2e8f0 !important;
-    }
-
-    html:not(.dark) #mapViewContainer button,
-    html:not(.dark) #mapViewContainer label {
-      border: 1px solid #cbd5e1 !important;
-      background-color: #f8fafc !important;
-      color: #0f172a !important;
-    }
-
-    html:not(.dark) #mapViewContainer button:hover {
-      border-color: #94a3b8 !important;
-      background-color: #ffffff !important;
-    }
-
-    /* Modal Inner Headers & Dividers */
-    html:not(.dark) #propertyDetailModal .border-b,
-    html:not(.dark) #checkoutModal .border-b,
-    html:not(.dark) #voucherModal .border-b,
-    html:not(.dark) #itineraryModal .border-b,
-    html:not(.dark) #filtersModal .border-b,
-    html:not(.dark) #guideModal .border-b,
-    html:not(.dark) #authModal .border-b,
-    html:not(.dark) #reviewModal .border-b {
-      border-color: #e2e8f0 !important;
-    }
-
-    html:not(.dark) #detailStickyBar {
-      border-top: 1px solid #e2e8f0 !important;
-    }
-
-    /* Modal Form Controls */
-    html:not(.dark) input:not([type="checkbox"]):not([type="radio"]):not(#destinationInputDesktop):not(#destinationInput),
-    html:not(.dark) select,
-    html:not(.dark) textarea {
-      border: 1px solid #cbd5e1 !important;
-    }
-
-    html:not(.dark) input:not(#destinationInputDesktop):not(#destinationInput):focus,
-    html:not(.dark) select:focus,
-    html:not(.dark) textarea:focus {
-      border-color: #4A062e !important;
-      box-shadow: 0 0 0 2px rgba(74, 6, 46, 0.15) !important;
-    }
-
-    /* Strict seamless search input (Zero inner border boxes, keeps clean text strings) */
-    html:not(.dark) #searchBarContainer input,
-    html:not(.dark) #desktopSearchRibbon input,
-    html:not(.dark) #mobileSearchRibbon input,
-    html:not(.dark) #destinationInputDesktop,
-    html:not(.dark) #destinationInput {
-      border: none !important;
-      outline: none !important;
-      background: transparent !important;
-      box-shadow: none !important;
-    }
-
-    /* My Trips Section */
-    html:not(.dark) #tripsListContainer > div {
-      border: 1.5px solid #cbd5e1 !important;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
-    }
-
-    html:not(.dark) #tripsListContainer > div:hover {
-      border-color: #94a3b8 !important;
-    }
-
-    html:not(.dark) #tripsListContainer .border-t {
-      border-top: 1px solid #f1f5f9 !important;
-    }
-
-
-
-    /* Official Printable Voucher Stylesheet */
-    @media print {
-      body * {
-        visibility: hidden !important;
-      }
-
-      #voucherModal,
-      #voucherModal * {
-        visibility: visible !important;
-      }
-
-      #voucherModal {
-        position: absolute !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 100% !important;
-        background: white !important;
-        color: black !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        backdrop-filter: none !important;
-      }
-
-      .no-print {
-        display: none !important;
-      }
-    }
-  </style>
-  <script>
-      (function () {
-        const savedTheme = localStorage.getItem('plane_theme');
-        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-          document.documentElement.classList.add('dark');
-        } else {
-          document.documentElement.classList.remove('dark');
-        }
-      })();
-  </script>
+  <link rel="stylesheet" href="/assets/fonts/plus-jakarta-sans.css">
+  <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/assets/css/tailwind.min.css">
+  <link rel="stylesheet" href="/assets/css/consumer.css">
+  <script src="/assets/vendor/leaflet/leaflet.js"></script>
+  <script src="/assets/js/portal-common.js"></script>
 </head>
 
 <body
@@ -590,17 +72,17 @@
           <!-- DUAL / TRIPLE-JOURNEY SEGMENTED CONTROL: Centered for Desktop Web (md:flex) -->
           <div id="desktopJourneySwitcher"
             class="hidden md:flex bg-slate-100 dark:bg-[#1a1a1a] p-1 rounded-2xl border border-slate-200 dark:border-[#2a2a2a] shadow-inner w-[340px] shrink-0">
-            <button id="tab-hotel" onclick="switchJourney('hotel')"
+            <button id="tab-hotel" data-click="switchJourney" data-arg0="hotel"
               class="flex-1 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 bg-brand text-white border border-white/20 active-tab shadow-sm">
               <i class="fa-solid fa-hotel text-xs"></i>
               <span class="tracking-wide">HOTELS</span>
             </button>
-            <button id="tab-resort" onclick="switchJourney('resort')"
+            <button id="tab-resort" data-click="switchJourney" data-arg0="resort"
               class="flex-1 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-white">
               <i class="fa-solid fa-umbrella-beach text-xs"></i>
               <span class="tracking-wide">RESORTS</span>
             </button>
-            <button id="tab-guide" onclick="switchJourney('guide')"
+            <button id="tab-guide" data-click="switchJourney" data-arg0="guide"
               class="flex-1 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-white">
               <i class="fa-solid fa-person-hiking text-xs"></i>
               <span class="tracking-wide">GUIDES</span>
@@ -613,7 +95,7 @@
           <div class="flex items-center space-x-2 sm:space-x-2.5 shrink-0">
 
             <!-- Theme Toggle -->
-            <button onclick="toggleTheme()"
+            <button data-click="toggleTheme"
               class="w-9 h-9 rounded-xl border border-slate-200 dark:border-[#333] bg-slate-50 dark:bg-[#1a1a1a] flex items-center justify-center text-black dark:text-white hover:opacity-80 transition shadow-xs shrink-0"
               title="Toggle Theme">
               <i id="themeIcon"
@@ -621,7 +103,7 @@
             </button>
 
             <!-- Desktop My Trips Button (Hidden on Mobile) -->
-            <button id="desktopTripsBtn" onclick="navTo('trips')"
+            <button id="desktopTripsBtn" data-click="navTo" data-arg0="trips"
               class="hidden md:flex h-9 px-3 rounded-xl border border-slate-200 dark:border-[#333] bg-slate-50 dark:bg-[#1a1a1a] items-center space-x-1.5 text-xs font-bold text-black dark:text-white hover:border-slate-400 dark:hover:border-slate-500 transition shadow-xs shrink-0"
               title="My Reservations">
               <i class="fa-regular fa-bookmark text-xs text-black dark:text-white"></i>
@@ -629,7 +111,7 @@
             </button>
 
             <!-- Account / Profile Button -->
-            <button onclick="openAuthModal()" id="authHeaderBtn"
+            <button data-click="openAuthModal" id="authHeaderBtn"
               class="h-9 px-3 rounded-xl border border-slate-200 dark:border-[#333] bg-slate-50 dark:bg-[#1a1a1a] text-black dark:text-white hover:border-slate-400 dark:hover:border-slate-500 flex items-center space-x-2 text-xs font-bold transition shadow-xs shrink-0">
               <i id="authHeaderIcon" class="fa-regular fa-circle-user text-base text-black dark:text-white"></i>
               <span id="authHeaderLabel" class="hidden sm:inline">Profile</span>
@@ -640,17 +122,17 @@
         <!-- SEGMENTED CONTROL: Row for Mobile & Phone Simulation -->
         <div id="mobileJourneySwitcherRow"
           class="md:hidden mt-1 mb-[1px] bg-slate-100 dark:bg-[#1a1a1a] p-1 rounded-xl flex border border-slate-200 dark:border-[#2a2a2a] shadow-inner w-full">
-          <button id="tab-hotel-mobile" onclick="switchJourney('hotel')"
+          <button id="tab-hotel-mobile" data-click="switchJourney" data-arg0="hotel"
             class="flex-1 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center space-x-1 bg-brand text-white border border-white/20 active-tab shadow-sm">
             <i class="fa-solid fa-hotel text-xs"></i>
             <span class="tracking-wide text-[11px]">HOTELS</span>
           </button>
-          <button id="tab-resort-mobile" onclick="switchJourney('resort')"
+          <button id="tab-resort-mobile" data-click="switchJourney" data-arg0="resort"
             class="flex-1 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center space-x-1 text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-white">
             <i class="fa-solid fa-umbrella-beach text-xs"></i>
             <span class="tracking-wide text-[11px]">RESORTS</span>
           </button>
-          <button id="tab-guide-mobile" onclick="switchJourney('guide')"
+          <button id="tab-guide-mobile" data-click="switchJourney" data-arg0="guide"
             class="flex-1 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center space-x-1 text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-white">
             <i class="fa-solid fa-person-hiking text-xs"></i>
             <span class="tracking-wide text-[11px]">GUIDES</span>
@@ -678,37 +160,37 @@
             <div
               class="col-span-5 flex items-center space-x-2.5 bg-slate-50 dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#333] rounded-xl px-3.5 py-2.5 text-xs">
               <i class="fa-solid fa-magnifying-glass text-black dark:text-white text-sm shrink-0"></i>
-              <input type="text" id="destinationInputDesktop" oninput="handleDestinationSearch(this.value)"
+              <input type="text" id="destinationInputDesktop" data-input="handleDestinationSearch" data-pass="value"
                 placeholder="Where to? (e.g. Dhaka, Gulshan, Gazipur)"
                 class="flex-1 bg-transparent outline-none text-black dark:text-white font-medium placeholder-slate-400 min-w-0">
-              <button onclick="clearSearchInput()" class="text-slate-400 hover:text-slate-600 text-xs hidden">
+              <button data-click="clearSearchInput" class="text-slate-400 hover:text-slate-600 text-xs hidden">
                 <i class="fa-solid fa-circle-xmark"></i>
               </button>
             </div>
 
             <!-- Date Picker Button -->
-            <button onclick="openItineraryModal()"
+            <button data-click="openItineraryModal"
               class="col-span-3 flex items-center justify-center space-x-2 py-2.5 px-3 bg-slate-50 dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#333] hover:border-slate-400 dark:hover:border-slate-500 rounded-xl text-xs font-semibold text-black dark:text-white transition truncate shadow-xs">
               <i class="fa-regular fa-calendar text-black dark:text-white shrink-0 text-sm"></i>
               <span id="dateRangeTextDesktop" class="truncate font-bold text-black dark:text-white">Sep 28 - Oct 1, 2026</span>
             </button>
 
             <!-- Guests Button -->
-            <button onclick="openItineraryModal()"
+            <button data-click="openItineraryModal"
               class="col-span-2 flex items-center justify-center space-x-2 py-2.5 px-3 bg-slate-50 dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#333] hover:border-slate-400 dark:hover:border-slate-500 rounded-xl text-xs font-semibold text-black dark:text-white transition truncate shadow-xs">
               <i class="fa-solid fa-user-group text-black dark:text-white text-xs shrink-0"></i>
               <span id="guestsCountText" class="truncate font-medium text-black dark:text-white">2 Guests</span>
             </button>
 
             <!-- Filters Button -->
-            <button onclick="openFiltersModal()"
+            <button data-click="openFiltersModal"
               class="col-span-1 flex items-center justify-center space-x-1.5 py-2.5 px-2 bg-slate-50 dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#333] hover:border-slate-400 dark:hover:border-slate-500 rounded-xl text-xs font-bold text-black dark:text-white transition shadow-xs">
               <i class="fa-solid fa-sliders text-black dark:text-white text-xs"></i>
               <span class="text-black dark:text-white">Filters</span>
             </button>
 
             <!-- Map View Button -->
-            <button id="mapToggleBtnDesktop" onclick="toggleMapView()"
+            <button id="mapToggleBtnDesktop" data-click="toggleMapView"
               class="col-span-1 flex items-center justify-center space-x-1.5 py-2.5 px-2 bg-slate-50 dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#333] hover:border-slate-400 dark:hover:border-slate-500 rounded-xl text-xs font-bold text-black dark:text-white transition shadow-xs">
               <i id="mapToggleIconDesktop" class="fa-solid fa-map text-black dark:text-white text-xs"></i>
               <span id="mapToggleTextDesktop" class="text-black dark:text-white">Map</span>
@@ -721,10 +203,10 @@
             <div
               class="flex items-center space-x-2.5 bg-slate-50 dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#333] rounded-lg px-3 py-1.5 text-xs">
               <i class="fa-solid fa-magnifying-glass text-black dark:text-white text-xs shrink-0"></i>
-              <input type="text" id="destinationInput" oninput="handleDestinationSearch(this.value)"
+              <input type="text" id="destinationInput" data-input="handleDestinationSearch" data-pass="value"
                 placeholder="Where to? (e.g. Dhaka, Gulshan, Gazipur)"
                 class="flex-1 bg-transparent outline-none text-black dark:text-white font-medium placeholder-slate-400 min-w-0">
-              <button id="clearSearchBtn" onclick="clearSearchInput()"
+              <button id="clearSearchBtn" data-click="clearSearchInput"
                 class="hidden text-slate-400 hover:text-slate-600 text-xs">
                 <i class="fa-solid fa-circle-xmark"></i>
               </button>
@@ -732,19 +214,19 @@
 
             <!-- 3 Filter Buttons Row: Date Picker, Filters, Map Toggle -->
             <div class="grid grid-cols-12 gap-1.5">
-              <button onclick="openItineraryModal()"
+              <button data-click="openItineraryModal"
                 class="col-span-6 flex items-center justify-center space-x-1.5 py-1.5 px-2 bg-slate-50 dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#333] hover:border-slate-400 dark:hover:border-slate-500 rounded-lg text-xs font-semibold text-black dark:text-white transition truncate shadow-xs">
                 <i class="fa-regular fa-calendar text-black dark:text-white shrink-0 text-xs"></i>
                 <span id="dateRangeText" class="truncate text-[11px] font-medium text-black dark:text-white">Sep 28 - Oct 1, 2026</span>
               </button>
 
-              <button onclick="openFiltersModal()"
+              <button data-click="openFiltersModal"
                 class="col-span-3 flex items-center justify-center space-x-1 py-1.5 px-1.5 bg-slate-50 dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#333] hover:border-slate-400 dark:hover:border-slate-500 rounded-lg text-xs font-semibold text-black dark:text-white transition shadow-xs">
                 <i class="fa-solid fa-sliders text-black dark:text-white text-xs"></i>
                 <span class="text-[11px] text-black dark:text-white">Filters</span>
               </button>
 
-              <button id="mapToggleBtn" onclick="toggleMapView()"
+              <button id="mapToggleBtn" data-click="toggleMapView"
                 class="col-span-3 flex items-center justify-center space-x-1 py-1.5 px-1.5 bg-slate-50 dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#333] hover:border-slate-400 dark:hover:border-slate-500 rounded-lg text-xs font-semibold text-black dark:text-white transition shadow-xs">
                 <i id="mapToggleIcon" class="fa-solid fa-map text-black dark:text-white text-xs"></i>
                 <span id="mapToggleText" class="text-[11px] text-black dark:text-white">Map</span>
@@ -771,17 +253,17 @@
               <label
                 class="flex items-center space-x-1 px-1.5 py-1 rounded-lg bg-slate-50 dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#333] cursor-pointer hover:border-slate-400 dark:hover:border-slate-500 text-[10px] font-bold text-black dark:text-white transition shadow-xs shrink-0 whitespace-nowrap"
                 title="Search as map moves">
-                <input type="checkbox" id="searchAsMapMovesCb" onchange="toggleSearchAsMapMoves(this.checked)"
+                <input type="checkbox" id="searchAsMapMovesCb" data-change="toggleSearchAsMapMoves" data-pass="checked"
                   class="rounded accent-[#4A062E] focus:ring-0 w-3 h-3">
                 <span class="text-[10px] whitespace-nowrap text-black dark:text-white">Auto-search</span>
               </label>
-              <button onclick="resetMapBounds()"
+              <button data-click="resetMapBounds"
                 class="px-2 py-1 rounded-lg bg-slate-50 dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#333] hover:border-slate-400 dark:hover:border-slate-500 text-[10px] font-bold text-black dark:text-white transition shadow-xs flex items-center space-x-1 shrink-0 whitespace-nowrap"
                 title="Fit all property markers into view">
                 <i class="fa-solid fa-arrows-to-eye text-black dark:text-white text-[9px]"></i>
                 <span class="whitespace-nowrap text-black dark:text-white">Fit</span>
               </button>
-              <button onclick="toggleMapView()"
+              <button data-click="toggleMapView"
                 class="px-2 py-1 rounded-lg bg-slate-50 dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#333] hover:border-slate-400 dark:hover:border-slate-500 text-[10px] font-bold text-black dark:text-white transition shadow-xs flex items-center space-x-1 shrink-0 whitespace-nowrap"
                 title="Hide map view">
                 <i class="fa-solid fa-eye-slash text-black dark:text-white text-[9px]"></i>
@@ -810,7 +292,7 @@
             <i class="fa-solid fa-suitcase-rolling text-black dark:text-white"></i>
             <span>My Reservations & Vouchers</span>
           </h3>
-          <button onclick="navTo('explore')"
+          <button data-click="navTo" data-arg0="explore"
             class="text-xs text-black dark:text-white font-bold flex items-center space-x-1 hover:underline">
             <i class="fa-solid fa-arrow-left text-[11px]"></i>
             <span>Back to Explore</span>
@@ -831,21 +313,21 @@
       class="fixed bottom-0 inset-x-0 bg-white/95 dark:bg-[#121212]/95 backdrop-blur border-t border-slate-200 dark:border-[#2a2a2a] z-40 lg:hidden transition-all">
       <div class="max-w-xl mx-auto flex items-center justify-around h-16 px-4">
         <!-- Tab 1: Explore -->
-        <button id="nav-explore" onclick="navTo('explore')"
+        <button id="nav-explore" data-click="navTo" data-arg0="explore"
           class="flex flex-col items-center justify-center space-y-1 text-black dark:text-white font-extrabold transition flex-1">
           <i class="fa-solid fa-compass text-lg"></i>
           <span class="text-[10px]">Explore</span>
         </button>
 
         <!-- Tab 2: My Trips -->
-        <button id="nav-trips" onclick="navTo('trips')"
+        <button id="nav-trips" data-click="navTo" data-arg0="trips"
           class="flex flex-col items-center justify-center space-y-1 text-slate-400 hover:text-black dark:hover:text-white font-medium transition flex-1">
           <i class="fa-regular fa-bookmark text-lg"></i>
           <span class="text-[10px]">My Trips</span>
         </button>
 
         <!-- Tab 3: Profile -->
-        <button id="nav-profile" onclick="navTo('profile')"
+        <button id="nav-profile" data-click="navTo" data-arg0="profile"
           class="flex flex-col items-center justify-center space-y-1 text-slate-400 hover:text-black dark:hover:text-white font-medium transition flex-1">
           <i class="fa-regular fa-user text-lg"></i>
           <span class="text-[10px]">Profile</span>
@@ -866,7 +348,7 @@
               class="text-[9px] font-extrabold bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full uppercase">Coming
               Soon (Phase 2)</span>
           </div>
-          <button onclick="closeGuideModal()"
+          <button data-click="closeGuideModal"
             class="text-slate-400 hover:text-slate-700 dark:text-gray-300 text-base"><i
               class="fa-solid fa-xmark"></i></button>
         </div>
@@ -912,12 +394,12 @@
         </div>
 
         <div class="pt-2">
-          <button id="guideBundleBtn" onclick="handleGuideWaitlist()"
+          <button id="guideBundleBtn" data-click="handleGuideWaitlist"
             class="w-full bg-slate-100 dark:bg-slate-800 border border-amber-500/40 hover:bg-amber-500 hover:text-black text-amber-600 dark:text-amber-400 font-bold py-3 rounded-xl shadow-xs text-xs transition flex items-center justify-center space-x-2">
             <i class="fa-solid fa-bell"></i>
             <span id="guideBundleBtnText">Local Tour Guides Coming Soon — Join VIP Waitlist</span>
           </button>
-          <button onclick="closeGuideModal()"
+          <button data-click="closeGuideModal"
             class="w-full mt-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-medium py-1.5">Close</button>
         </div>
       </div>
@@ -938,7 +420,7 @@
             <h3 id="detailTitle" class="font-extrabold text-base text-slate-900 dark:text-white truncate">The Grand
               Metropolis Hotel</h3>
           </div>
-          <button onclick="closePropertyDetailModal()"
+          <button data-click="closePropertyDetailModal"
             class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition shrink-0 ml-2">
             <i class="fa-solid fa-xmark text-sm"></i>
           </button>
@@ -958,19 +440,19 @@
               </div>
 
               <!-- Prev / Next Controls -->
-              <button onclick="prevGalleryImage()"
+              <button data-click="prevGalleryImage"
                 class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center transition backdrop-blur-xs shadow-md z-10"
                 title="Previous image">
                 <i class="fa-solid fa-chevron-left text-xs"></i>
               </button>
-              <button onclick="nextGalleryImage()"
+              <button data-click="nextGalleryImage"
                 class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center transition backdrop-blur-xs shadow-md z-10"
                 title="Next image">
                 <i class="fa-solid fa-chevron-right text-xs"></i>
               </button>
 
               <!-- Top-right: Fullscreen Lightbox trigger -->
-              <button onclick="openLightboxFromDetail()"
+              <button data-click="openLightboxFromDetail"
                 class="absolute top-3 right-3 bg-black/70 hover:bg-black/90 text-white text-xs font-semibold px-3 py-1.5 rounded-xl backdrop-blur-xs transition flex items-center space-x-1.5 shadow z-10">
                 <i class="fa-solid fa-expand text-[11px]"></i>
                 <span>View Fullscreen</span>
@@ -1025,7 +507,7 @@
               </div>
 
               <div class="flex items-center space-x-2 shrink-0">
-                <button onclick="locateFromDetail()"
+                <button data-click="locateFromDetail"
                   class="text-xs font-bold text-brand bg-brand/10 hover:bg-brand/20 border border-brand/30 px-3.5 py-1.5 rounded-xl transition flex items-center space-x-1.5">
                   <i class="fa-solid fa-location-crosshairs"></i>
                   <span>Locate on Map</span>
@@ -1115,7 +597,7 @@
               <span class="text-[10px] uppercase font-bold text-slate-400 block">Total Stay</span>
               <span id="detailTotalEstimate" class="font-extrabold text-lg text-brand leading-none">৳0</span>
             </div>
-            <button id="detailReserveBtn" onclick="proceedToCheckoutFromDetail()"
+            <button id="detailReserveBtn" data-click="proceedToCheckoutFromDetail"
               class="bg-brand text-white border border-white/20 hover:bg-[#66093F] font-extrabold px-6 py-3 rounded-2xl shadow-md text-xs sm:text-sm transition flex items-center space-x-2">
               <span>Reserve Selected Room</span>
               <i class="fa-solid fa-arrow-right text-xs"></i>
@@ -1132,7 +614,7 @@
         <span id="lightboxCaption" class="text-xs sm:text-sm font-bold text-gray-200 truncate"></span>
         <div class="flex items-center space-x-3">
           <span id="lightboxCounter" class="text-xs text-gray-400 font-mono">1 / 5</span>
-          <button onclick="closeLightbox()"
+          <button data-click="closeLightbox"
             class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
             <i class="fa-solid fa-xmark"></i>
           </button>
@@ -1140,14 +622,14 @@
       </div>
 
       <div class="flex-1 flex items-center justify-center relative min-h-0 py-2">
-        <button onclick="prevLightboxImage()"
+        <button data-click="prevLightboxImage"
           class="absolute left-2 sm:left-6 w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition shadow-lg z-10"
           title="Previous photo">
           <i class="fa-solid fa-chevron-left text-sm"></i>
         </button>
         <img id="lightboxImage" src="" alt="Fullscreen view"
           class="max-h-full max-w-full object-contain rounded-xl shadow-2xl transition-all duration-300">
-        <button onclick="nextLightboxImage()"
+        <button data-click="nextLightboxImage"
           class="absolute right-2 sm:right-6 w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition shadow-lg z-10"
           title="Next photo">
           <i class="fa-solid fa-chevron-right text-sm"></i>
@@ -1166,7 +648,7 @@
         class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto border border-slate-200 dark:border-slate-800 shadow-2xl animate-slide-up flex flex-col relative my-8">
         <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <h3 class="font-extrabold text-base text-slate-900 dark:text-white">Confirm Reservation</h3>
-          <button onclick="closeCheckoutModal()"
+          <button data-click="closeCheckoutModal"
             class="text-slate-400 hover:text-slate-700 dark:text-gray-300 text-base"><i
               class="fa-solid fa-xmark"></i></button>
         </div>
@@ -1180,37 +662,30 @@
           <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">Payment
             Method</label>
           <div class="grid grid-cols-3 gap-2 text-xs font-bold text-center">
-            <button type="button" onclick="selectPaymentMethod('card')" id="payMethod-card"
+            <button type="button" data-click="selectPaymentMethod" data-arg0="card" id="payMethod-card"
               class="py-2.5 px-2 rounded-xl border border-brand bg-brand/10 text-brand flex flex-col items-center justify-center space-y-1 transition">
               <i class="fa-regular fa-credit-card text-sm"></i>
               <span class="text-[10px]">Card</span>
             </button>
-            <button type="button" onclick="selectPaymentMethod('wallet')" id="payMethod-wallet"
+            <button type="button" data-click="selectPaymentMethod" data-arg0="wallet" id="payMethod-wallet"
               class="py-2.5 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-brand flex flex-col items-center justify-center space-y-1 transition">
               <i class="fa-brands fa-apple text-sm"></i>
               <span class="text-[10px]">Apple/Google</span>
             </button>
-            <button type="button" onclick="selectPaymentMethod('regional')" id="payMethod-regional"
+            <button type="button" data-click="selectPaymentMethod" data-arg0="regional" id="payMethod-regional"
               class="py-2.5 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-brand flex flex-col items-center justify-center space-y-1 transition">
               <i class="fa-solid fa-bolt text-sm"></i>
               <span class="text-[10px]">Instant Pay</span>
             </button>
           </div>
 
-          <!-- Card Form View -->
-          <div id="payFormCard" class="space-y-2 pt-1 text-xs">
-            <div class="relative">
-              <input type="text" id="checkoutCardNumber" placeholder="4242 •••• •••• 4242" value="4242 8890 1234 5678"
-                maxlength="19"
-                class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs outline-none text-slate-800 dark:text-gray-200 focus:border-brand font-mono transition">
-              <i class="fa-brands fa-cc-visa absolute right-3.5 top-3 text-slate-400 text-base"></i>
+          <!-- Payment Method Notice (PCI-DSS SAQ A Hosted Checkout) -->
+          <div id="payFormCard" class="py-3 text-center bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-700/60 space-y-1 text-xs">
+            <div class="flex items-center justify-center space-x-2 text-slate-900 dark:text-white font-extrabold">
+              <i class="fa-regular fa-credit-card text-brand text-sm"></i>
+              <span>Hosted Card Checkout</span>
             </div>
-            <div class="grid grid-cols-2 gap-2">
-              <input type="text" id="checkoutCardExpiry" placeholder="MM/YY" value="12/28" maxlength="5"
-                class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs outline-none text-slate-800 dark:text-gray-200 focus:border-brand font-mono transition">
-              <input type="password" id="checkoutCardCvc" placeholder="CVC" value="888" maxlength="4"
-                class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs outline-none text-slate-800 dark:text-gray-200 focus:border-brand font-mono transition">
-            </div>
+            <p class="text-[10px] text-slate-400">Card details are collected securely via our PCI-compliant payment provider.</p>
           </div>
 
           <!-- Digital Wallet View -->
@@ -1235,7 +710,7 @@
         </div>
 
         <div class="pt-4 mt-auto">
-          <button id="payBtn" onclick="submitBooking()"
+          <button id="payBtn" data-click="submitBooking"
             class="w-full bg-brand text-white border border-white/20 hover:bg-[#66093F] font-extrabold py-3.5 rounded-2xl shadow-lg text-sm transition flex items-center justify-center space-x-2">
             <i class="fa-solid fa-lock text-xs"></i>
             <span id="payBtnText">Confirm & Pay</span>
@@ -1274,7 +749,7 @@
           </div>
         </div>
 
-        <button onclick="dismissSuccess()"
+        <button data-click="dismissSuccess"
           class="w-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 font-bold py-3 rounded-xl text-xs transition">Return
           to Explorer</button>
       </div>
@@ -1289,25 +764,25 @@
             <i class="fa-regular fa-calendar text-black dark:text-white text-base"></i>
             <h3 class="font-extrabold text-base text-black dark:text-white">Select Itinerary Dates</h3>
           </div>
-          <button onclick="closeItineraryModal()"
+          <button data-click="closeItineraryModal"
             class="text-black dark:text-white hover:opacity-80 text-base"><i
               class="fa-solid fa-xmark"></i></button>
         </div>
 
-        <form onsubmit="handleItinerarySubmit(event)" class="space-y-4">
+        <form data-submit="handleItinerarySubmit" class="space-y-4">
           <div class="space-y-3">
             <div>
               <label
                 class="block text-[11px] font-bold uppercase tracking-wider text-black dark:text-white mb-1">Check-In
                 Date</label>
-              <input type="date" id="itineraryCheckInInput" onchange="updateItineraryNightsCount()" required
+              <input type="date" id="itineraryCheckInInput" data-change="updateItineraryNightsCount" required
                 class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs outline-none text-black dark:text-white font-medium focus:border-slate-400 dark:focus:border-slate-500 transition">
             </div>
             <div>
               <label
                 class="block text-[11px] font-bold uppercase tracking-wider text-black dark:text-white mb-1">Check-Out
                 Date</label>
-              <input type="date" id="itineraryCheckOutInput" onchange="updateItineraryNightsCount()" required
+              <input type="date" id="itineraryCheckOutInput" data-change="updateItineraryNightsCount" required
                 class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs outline-none text-black dark:text-white font-medium focus:border-slate-400 dark:focus:border-slate-500 transition">
             </div>
 
@@ -1322,11 +797,11 @@
                   <span class="text-[10px] text-slate-400">Ages 13+</span>
                 </div>
                 <div class="flex items-center space-x-2">
-                  <button type="button" onclick="changeGuestCount('adults', -1)"
+                  <button type="button" data-click="changeGuestCount" data-arg0="adults" data-arg1="-1" data-t1="num"
                     class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 flex items-center justify-center text-xs font-bold text-black dark:text-white transition">−</button>
                   <span id="itineraryAdultsCount"
                     class="w-6 text-center text-xs font-black text-black dark:text-white">2</span>
-                  <button type="button" onclick="changeGuestCount('adults', 1)"
+                  <button type="button" data-click="changeGuestCount" data-arg0="adults" data-arg1="1" data-t1="num"
                     class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 flex items-center justify-center text-xs font-bold text-black dark:text-white transition">+</button>
                 </div>
               </div>
@@ -1337,11 +812,11 @@
                   <span class="text-[10px] text-slate-400">Ages 0–12</span>
                 </div>
                 <div class="flex items-center space-x-2">
-                  <button type="button" onclick="changeGuestCount('children', -1)"
+                  <button type="button" data-click="changeGuestCount" data-arg0="children" data-arg1="-1" data-t1="num"
                     class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 flex items-center justify-center text-xs font-bold text-black dark:text-white transition">−</button>
                   <span id="itineraryChildrenCount"
                     class="w-6 text-center text-xs font-black text-black dark:text-white">0</span>
-                  <button type="button" onclick="changeGuestCount('children', 1)"
+                  <button type="button" data-click="changeGuestCount" data-arg0="children" data-arg1="1" data-t1="num"
                     class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 flex items-center justify-center text-xs font-bold text-black dark:text-white transition">+</button>
                 </div>
               </div>
@@ -1354,7 +829,7 @@
           </div>
 
           <div class="flex space-x-2 pt-2">
-            <button type="button" onclick="closeItineraryModal()"
+            <button type="button" data-click="closeItineraryModal"
               class="w-1/2 bg-slate-100 dark:bg-slate-800 text-black dark:text-white font-bold py-2.5 rounded-xl text-xs transition">Cancel</button>
             <button type="submit"
               class="w-1/2 bg-brand text-white border border-white/20 font-extrabold py-2.5 rounded-xl text-xs hover:bg-[#66093F] transition shadow-md">Apply
@@ -1374,12 +849,12 @@
             <i class="fa-solid fa-sliders text-black dark:text-white text-base"></i>
             <h3 class="font-extrabold text-base text-black dark:text-white">Filters & Sorting</h3>
           </div>
-          <button onclick="closeFiltersModal()"
+          <button data-click="closeFiltersModal"
             class="text-black dark:text-white hover:opacity-80 text-base"><i
               class="fa-solid fa-xmark"></i></button>
         </div>
 
-        <form onsubmit="handleFiltersSubmit(event)" class="space-y-4">
+        <form data-submit="handleFiltersSubmit" class="space-y-4">
           <div>
             <label
               class="block text-[11px] font-bold uppercase tracking-wider text-black dark:text-white mb-1.5">Sort
@@ -1406,13 +881,13 @@
               class="block text-[11px] font-bold uppercase tracking-wider text-black dark:text-white mb-1.5">Minimum
               Rating</label>
             <div class="grid grid-cols-4 gap-2 text-xs font-bold text-center">
-              <button type="button" onclick="selectMinRating(0)" id="ratingBtn-0"
+              <button type="button" data-click="selectMinRating" data-arg0="0" data-t0="num" id="ratingBtn-0"
                 class="py-2 rounded-xl border border-slate-800 dark:border-white bg-slate-200 dark:bg-white/20 text-black dark:text-white font-extrabold">All</button>
-              <button type="button" onclick="selectMinRating(3)" id="ratingBtn-3"
+              <button type="button" data-click="selectMinRating" data-arg0="3" data-t0="num" id="ratingBtn-3"
                 class="py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-black dark:text-white">3★+</button>
-              <button type="button" onclick="selectMinRating(4)" id="ratingBtn-4"
+              <button type="button" data-click="selectMinRating" data-arg0="4" data-t0="num" id="ratingBtn-4"
                 class="py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-black dark:text-white">4★+</button>
-              <button type="button" onclick="selectMinRating(4.5)" id="ratingBtn-4.5"
+              <button type="button" data-click="selectMinRating" data-arg0="4.5" data-t0="num" id="ratingBtn-4.5"
                 class="py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-black dark:text-white">4.5★+</button>
             </div>
           </div>
@@ -1462,7 +937,7 @@
           </div>
 
           <div class="flex space-x-2 pt-2">
-            <button type="button" onclick="resetFilters()"
+            <button type="button" data-click="resetFilters"
               class="w-1/2 bg-slate-100 dark:bg-slate-800 text-black dark:text-white font-bold py-2.5 rounded-xl text-xs transition">Reset</button>
             <button type="submit"
               class="w-1/2 bg-brand text-white border border-white/20 font-extrabold py-2.5 rounded-xl text-xs hover:bg-[#66093F] transition shadow-md">Apply
@@ -1478,7 +953,7 @@
       <div
         class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl animate-slide-up relative my-8">
         <div class="flex justify-end pb-2">
-          <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-700 dark:text-gray-300 text-lg"><i
+          <button data-click="closeAuthModal" class="text-slate-400 hover:text-slate-700 dark:text-gray-300 text-lg"><i
               class="fa-solid fa-xmark"></i></button>
         </div>
 
@@ -1500,17 +975,12 @@
           </div>
 
           <div class="space-y-2.5 pt-1">
-            <button onclick="handleDemoQuickLogin()"
-              class="w-full bg-brand text-white border border-white/20 font-extrabold py-3 rounded-xl flex items-center justify-center space-x-2 text-xs shadow-md hover:scale-[1.02] transition">
-              <i class="fa-solid fa-bolt text-sm"></i>
-              <span>One-Click Demo Login (John Doe)</span>
-            </button>
-            <button onclick="handleSocialLogin('Apple')"
+            <button type="button" data-click="handleSocialLogin" data-arg0="Apple"
               class="w-full bg-black text-white font-semibold py-2.5 rounded-xl flex items-center justify-center space-x-2 text-xs shadow-sm hover:scale-[1.01] transition">
               <i class="fa-brands fa-apple text-base"></i>
               <span>Continue with Apple</span>
             </button>
-            <button onclick="handleSocialLogin('Google')"
+            <button type="button" data-click="handleSocialLogin" data-arg0="Google"
               class="w-full bg-white dark:bg-slate-800 text-slate-700 dark:text-white border border-slate-200 dark:border-slate-700 font-semibold py-2.5 rounded-xl flex items-center justify-center space-x-2 text-xs shadow-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition">
               <i class="fa-brands fa-google text-blue-500 text-sm"></i>
               <span>Continue with Google</span>
@@ -1520,15 +990,15 @@
           <!-- Auth Mode Toggle: Instant OTP vs Sign In vs Create Account -->
           <div
             class="bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl flex border border-slate-200 dark:border-slate-700">
-            <button type="button" id="authTabOtp" onclick="switchAuthMode('otp')"
+            <button type="button" id="authTabOtp" data-click="switchAuthMode" data-arg0="otp"
               class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-brand text-white border border-white/20 shadow-xs transition flex items-center justify-center space-x-1">
               <i class="fa-solid fa-mobile-screen-button text-[11px]"></i>
               <span>Instant OTP</span>
             </button>
-            <button type="button" id="authTabLogin" onclick="switchAuthMode('login')"
+            <button type="button" id="authTabLogin" data-click="switchAuthMode" data-arg0="login"
               class="flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-white transition">Sign
               In</button>
-            <button type="button" id="authTabRegister" onclick="switchAuthMode('register')"
+            <button type="button" id="authTabRegister" data-click="switchAuthMode" data-arg0="register"
               class="flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-500 dark:text-gray-400 hover:text-slate-800 dark:hover:text-white transition">Create
               Account</button>
           </div>
@@ -1544,7 +1014,7 @@
                 <div id="otpSendError"
                   class="hidden text-rose-500 text-xs font-semibold text-center bg-rose-500/10 py-2 rounded-lg border border-rose-500/20">
                 </div>
-                <button type="button" id="otpSendBtn" onclick="requestOtpCode()"
+                <button type="button" id="otpSendBtn" data-click="requestOtpCode"
                   class="w-full bg-brand text-white border border-white/20 hover:bg-[#66093F] font-extrabold py-2.5 rounded-xl shadow-lg text-xs transition flex items-center justify-center space-x-1.5">
                   <i class="fa-solid fa-paper-plane text-xs"></i>
                   <span>Send 6-Digit OTP</span>
@@ -1556,15 +1026,19 @@
               <div class="flex items-center justify-between text-[11px]">
                 <span class="text-slate-500 dark:text-gray-400">Code sent to: <strong id="otpTargetDisplay"
                     class="text-slate-900 dark:text-white font-mono"></strong></span>
-                <button type="button" onclick="resetOtpStep()"
+                <button type="button" data-click="resetOtpStep"
                   class="text-brand font-bold hover:underline">Change</button>
               </div>
               <input id="otpCodeInput" type="text" maxlength="6" placeholder="Enter 6-Digit Code"
                 class="w-full bg-slate-50 dark:bg-slate-800 border-2 border-brand/60 rounded-xl px-4 py-2.5 text-center font-mono text-base tracking-widest outline-none text-slate-900 dark:text-white focus:border-brand font-black transition">
+              <div id="otpRecoveryPasswordWrap" class="hidden">
+                <input id="otpNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Set New Password (min 8 characters)"
+                  class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-xs outline-none text-slate-800 dark:text-gray-200 focus:border-brand transition">
+              </div>
               <div id="otpVerifyError"
                 class="hidden text-rose-500 text-xs font-semibold text-center bg-rose-500/10 py-2 rounded-lg border border-rose-500/20">
               </div>
-              <button type="button" id="otpVerifyBtn" onclick="submitOtpVerification()"
+              <button type="button" id="otpVerifyBtn" data-click="submitOtpVerification"
                 class="w-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 font-bold py-2.5 rounded-xl shadow-lg text-xs transition flex items-center justify-center space-x-1.5">
                 <i class="fa-solid fa-shield-check text-xs text-brand"></i>
                 <span>Verify & Continue</span>
@@ -1573,10 +1047,10 @@
           </div>
 
           <!-- FORM 2: SIGN IN (Email & Password) -->
-          <form id="authLoginForm" onsubmit="handleEmailLogin(event)" class="hidden space-y-2.5">
-            <input id="loginEmail" type="email" value="john.doe@example.com" required placeholder="Email address"
+          <form id="authLoginForm" data-submit="handleEmailLogin" class="hidden space-y-2.5">
+            <input id="loginEmail" type="email" autocomplete="username" required placeholder="Email address"
               class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-xs outline-none text-slate-800 dark:text-gray-200 focus:border-brand transition">
-            <input id="loginPassword" type="password" value="Password123!" required placeholder="Password"
+            <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Password"
               class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-xs outline-none text-slate-800 dark:text-gray-200 focus:border-brand transition">
             <div id="loginError"
               class="hidden text-rose-500 text-xs font-semibold text-center bg-rose-500/10 py-2 rounded-lg border border-rose-500/20">
@@ -1585,20 +1059,20 @@
               class="w-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 font-bold py-2.5 rounded-xl shadow-lg text-xs transition mt-1">Sign
               In</button>
             <div class="text-center pt-1">
-              <button type="button" onclick="startPasswordRecovery()"
+              <button type="button" data-click="startPasswordRecovery"
                 class="text-[11px] text-slate-500 dark:text-gray-400 hover:text-brand font-semibold transition">Forgot
                 password? Reset via OTP</button>
             </div>
           </form>
 
           <!-- FORM 3: CREATE ACCOUNT -->
-          <form id="authRegisterForm" onsubmit="handleRegister(event)" class="hidden space-y-2.5">
+          <form id="authRegisterForm" data-submit="handleRegister" class="hidden space-y-2.5">
             <input id="registerFullName" type="text" required placeholder="Full Name (e.g. Alex Rivera)"
               class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-xs outline-none text-slate-800 dark:text-gray-200 focus:border-brand transition">
             <input id="registerEmail" type="email" required placeholder="Email address"
               class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-xs outline-none text-slate-800 dark:text-gray-200 focus:border-brand transition">
-            <input id="registerPassword" type="password" required minlength="6"
-              placeholder="Password (min 6 characters)"
+            <input id="registerPassword" type="password" required minlength="8" autocomplete="new-password"
+              placeholder="Password (min 8 characters)"
               class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-xs outline-none text-slate-800 dark:text-gray-200 focus:border-brand transition">
             <input id="registerPhone" type="tel" placeholder="Phone number (optional)"
               class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-xs outline-none text-slate-800 dark:text-gray-200 focus:border-brand transition">
@@ -1627,7 +1101,7 @@
               Traveler</span>
           </div>
           <div class="w-full space-y-2 pt-4">
-            <button onclick="closeAuthModal(); toggleMyTrips();"
+            <button data-click="closeAuthModal" data-then="toggleMyTrips"
               class="w-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-gray-200 font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center space-x-2">
               <i class="fa-solid fa-suitcase-rolling text-brand"></i>
               <span>View My Reservations</span>
@@ -1641,7 +1115,7 @@
                   class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">Region:
                   Global</span>
               </div>
-              <button onclick="exportMyUserData()" id="exportDataBtn"
+              <button data-click="exportMyUserData" id="exportDataBtn"
                 class="w-full bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold py-2 px-3 rounded-xl text-xs transition flex items-center justify-between">
                 <span class="flex items-center space-x-2">
                   <i class="fa-solid fa-file-export text-brand"></i>
@@ -1649,7 +1123,7 @@
                 </span>
                 <i class="fa-solid fa-download text-[11px] text-slate-400"></i>
               </button>
-              <button onclick="anonymizeMyAccount()" id="anonymizeAccountBtn"
+              <button data-click="anonymizeMyAccount" id="anonymizeAccountBtn"
                 class="w-full bg-rose-50 dark:bg-rose-950/20 hover:bg-rose-100 dark:hover:bg-rose-900/30 border border-rose-200 dark:border-rose-900/40 text-rose-600 dark:text-rose-400 font-bold py-2 px-3 rounded-xl text-xs transition flex items-center justify-between">
                 <span class="flex items-center space-x-2">
                   <i class="fa-solid fa-user-slash text-rose-500"></i>
@@ -1659,7 +1133,7 @@
               </button>
             </div>
 
-            <button onclick="handleLogout()"
+            <button data-click="handleLogout"
               class="w-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center space-x-2 mt-2">
               <i class="fa-solid fa-arrow-right-from-bracket"></i>
               <span>Sign Out</span>
@@ -1679,7 +1153,7 @@
             <i class="fa-solid fa-star text-amber-400 text-base"></i>
             <h3 class="font-extrabold text-base text-slate-900 dark:text-white">Write a Review</h3>
           </div>
-          <button onclick="closeReviewModal()"
+          <button data-click="closeReviewModal"
             class="text-slate-400 hover:text-slate-700 dark:text-gray-300 text-base"><i
               class="fa-solid fa-xmark"></i></button>
         </div>
@@ -1697,7 +1171,7 @@
           </div>
         </div>
 
-        <form onsubmit="submitReview(event)" class="space-y-4">
+        <form data-submit="submitReview" class="space-y-4">
           <input type="hidden" id="reviewReservationId">
           <input type="hidden" id="reviewPropertyId">
           <input type="hidden" id="reviewGuideId">
@@ -1708,19 +1182,19 @@
               Rating</label>
             <div
               class="flex items-center justify-center space-x-3 py-2 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200 dark:border-slate-700/60">
-              <button type="button" onclick="setReviewRating(1)" onmouseenter="previewReviewRating(1)"
+              <button type="button" data-click="setReviewRating" data-arg0="1" data-t0="num" onmouseenter="previewReviewRating(1)"
                 onmouseleave="resetPreviewReviewRating()" class="text-2xl text-amber-400 transition hover:scale-110"
                 id="star-1"><i class="fa-solid fa-star"></i></button>
-              <button type="button" onclick="setReviewRating(2)" onmouseenter="previewReviewRating(2)"
+              <button type="button" data-click="setReviewRating" data-arg0="2" data-t0="num" onmouseenter="previewReviewRating(2)"
                 onmouseleave="resetPreviewReviewRating()" class="text-2xl text-amber-400 transition hover:scale-110"
                 id="star-2"><i class="fa-solid fa-star"></i></button>
-              <button type="button" onclick="setReviewRating(3)" onmouseenter="previewReviewRating(3)"
+              <button type="button" data-click="setReviewRating" data-arg0="3" data-t0="num" onmouseenter="previewReviewRating(3)"
                 onmouseleave="resetPreviewReviewRating()" class="text-2xl text-amber-400 transition hover:scale-110"
                 id="star-3"><i class="fa-solid fa-star"></i></button>
-              <button type="button" onclick="setReviewRating(4)" onmouseenter="previewReviewRating(4)"
+              <button type="button" data-click="setReviewRating" data-arg0="4" data-t0="num" onmouseenter="previewReviewRating(4)"
                 onmouseleave="resetPreviewReviewRating()" class="text-2xl text-amber-400 transition hover:scale-110"
                 id="star-4"><i class="fa-solid fa-star"></i></button>
-              <button type="button" onclick="setReviewRating(5)" onmouseenter="previewReviewRating(5)"
+              <button type="button" data-click="setReviewRating" data-arg0="5" data-t0="num" onmouseenter="previewReviewRating(5)"
                 onmouseleave="resetPreviewReviewRating()" class="text-2xl text-amber-400 transition hover:scale-110"
                 id="star-5"><i class="fa-solid fa-star"></i></button>
             </div>
@@ -1738,7 +1212,7 @@
           </div>
 
           <div class="flex space-x-2 pt-2">
-            <button type="button" onclick="closeReviewModal()"
+            <button type="button" data-click="closeReviewModal"
               class="w-1/2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-gray-300 font-bold py-2.5 rounded-xl text-xs transition">Cancel</button>
             <button type="submit" id="reviewSubmitBtn"
               class="w-1/2 bg-brand text-white border border-white/20 font-extrabold py-2.5 rounded-xl text-xs hover:bg-[#66093F] transition shadow-md flex items-center justify-center space-x-1.5">
@@ -1762,7 +1236,7 @@
             <i class="fa-solid fa-receipt text-brand text-base"></i>
             <h3 class="font-extrabold text-base text-slate-900 dark:text-white">Travel Voucher & Front-Desk Pass</h3>
           </div>
-          <button onclick="closeVoucherModal()"
+          <button data-click="closeVoucherModal"
             class="text-slate-400 hover:text-slate-700 dark:text-gray-300 text-base"><i
               class="fa-solid fa-xmark"></i></button>
         </div>
@@ -1889,9 +1363,9 @@
 
         <!-- Action Buttons (Screen only) -->
         <div class="flex space-x-2 pt-2 no-print">
-          <button type="button" onclick="closeVoucherModal()"
+          <button type="button" data-click="closeVoucherModal"
             class="w-1/2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-gray-300 font-bold py-2.5 rounded-xl text-xs transition">Close</button>
-          <button type="button" onclick="window.print()"
+          <button type="button" data-click="printPage"
             class="w-1/2 bg-brand text-white border border-white/20 font-extrabold py-2.5 rounded-xl text-xs hover:bg-[#66093F] transition shadow-md flex items-center justify-center space-x-1.5">
             <i class="fa-solid fa-print text-xs"></i>
             <span>Print Voucher / Save PDF</span>
@@ -1903,2470 +1377,8 @@
 
   </div>
 
-  <script>
-    const API_BASE = (window.location.port === "80" || window.location.port === "")
-      ? "/api/v1"
-      : (window.location.port === "8000" ? "/api/v1" : `http://${window.location.hostname || "127.0.0.1"}:8000/api/v1`);
-    let currentJourney = "resort"; // 'hotel' or 'resort'
-    let selectedGuide = null;
-    let activeProperty = null;
-    let activeRoom = null;
-    let activeGuideModal = null;
-
-    // Interactive Map & Search State
-    let isMapView = false;
-    let leafletMap = null;
-    let mapMarkersGroup = null;
-    let markersById = {};
-    let currentHotels = [];
-    let currentResorts = [];
-    let currentGuides = [];
-    let searchDebounce = null;
-    let searchAsMapMoves = false;
-
-    // Filters, Sorting & Multi-Gateway State
-    let selectedSort = 'recommended';
-    let filterMaxPrice = null;
-    let filterMinRating = 0;
-    let filterAmenities = [];
-    let selectedPaymentMethod = 'card';
-    let currentTripsById = {};
-
-    // Itinerary Dates & Guest State
-    let itineraryCheckIn = new Date(); itineraryCheckIn.setDate(itineraryCheckIn.getDate() + 2);
-    let itineraryCheckOut = new Date(); itineraryCheckOut.setDate(itineraryCheckOut.getDate() + 5);
-    let itineraryAdults = 2;
-    let itineraryChildren = 0;
-
-    // Review Modal State
-    let activeReviewRating = 5;
-    let hoveredReviewRating = 0;
-    const ratingDescriptions = {
-      1: "1 - Poor / Unsatisfactory",
-      2: "2 - Below Expectations",
-      3: "3 - Average Stay",
-      4: "4 - Very Good",
-      5: "5 - Exceptional Experience"
-    };
-
-    // Destination Details & Gallery Lightbox State
-    let activeDetailProperty = null;
-    let activeDetailPhotos = [];
-    let activeDetailPhotoIndex = 0;
-    let lightboxPhotos = [];
-    let lightboxIndex = 0;
-
-    function changeGuestCount(type, delta) {
-      if (type === 'adults') {
-        itineraryAdults = Math.max(1, Math.min(10, itineraryAdults + delta));
-        const el = document.getElementById('itineraryAdultsCount');
-        if (el) el.innerText = itineraryAdults;
-      } else if (type === 'children') {
-        itineraryChildren = Math.max(0, Math.min(6, itineraryChildren + delta));
-        const el = document.getElementById('itineraryChildrenCount');
-        if (el) el.innerText = itineraryChildren;
-      }
-      updateItineraryNightsCount();
-      updateItinerarySummaryBadge();
-    }
-
-    function updateItinerarySummaryBadge() {
-      const totalGuests = (itineraryAdults || 2) + (itineraryChildren || 0);
-      const el = document.getElementById('guestsCountText');
-      if (el) {
-        el.innerText = `${totalGuests} Guest${totalGuests > 1 ? 's' : ''}`;
-      }
-    }
-
-    function formatItineraryLabel(d1, d2) {
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const m1 = months[d1.getMonth()];
-      const m2 = months[d2.getMonth()];
-      const day1 = d1.getDate();
-      const day2 = d2.getDate();
-      const diffMs = d2 - d1;
-      const nights = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
-      const sameMonth = (d1.getMonth() === d2.getMonth() && d1.getFullYear() === d2.getFullYear());
-      const label = sameMonth
-        ? `${m1} ${day1} - ${day2} (${nights} Night${nights > 1 ? 's' : ''})`
-        : `${m1} ${day1} - ${m2} ${day2} (${nights} Night${nights > 1 ? 's' : ''})`;
-      return { label, nights };
-    }
-
-    function syncItineraryDisplay() {
-      const { label } = formatItineraryLabel(itineraryCheckIn, itineraryCheckOut);
-      const el = document.getElementById('dateRangeText');
-      const elDesk = document.getElementById('dateRangeTextDesktop');
-      if (el) el.innerText = label;
-      if (elDesk) elDesk.innerText = label;
-      updateItinerarySummaryBadge();
-    }
-
-    function openItineraryModal() {
-      const inEl = document.getElementById('itineraryCheckInInput');
-      const outEl = document.getElementById('itineraryCheckOutInput');
-      const adultsEl = document.getElementById('itineraryAdultsCount');
-      const childEl = document.getElementById('itineraryChildrenCount');
-      if (inEl && outEl) {
-        inEl.value = itineraryCheckIn.toISOString().split('T')[0];
-        outEl.value = itineraryCheckOut.toISOString().split('T')[0];
-        inEl.min = new Date().toISOString().split('T')[0];
-      }
-      if (adultsEl) adultsEl.innerText = itineraryAdults;
-      if (childEl) childEl.innerText = itineraryChildren;
-      updateItineraryNightsCount();
-      document.getElementById('itineraryModal').classList.remove('hidden');
-    }
-
-    function closeItineraryModal() {
-      document.getElementById('itineraryModal').classList.add('hidden');
-    }
-
-    function updateItineraryNightsCount() {
-      const inVal = document.getElementById('itineraryCheckInInput')?.value;
-      const outVal = document.getElementById('itineraryCheckOutInput')?.value;
-      const summaryEl = document.getElementById('itineraryNightsSummary');
-      if (!inVal || !outVal || !summaryEl) return;
-      const d1 = new Date(inVal);
-      const d2 = new Date(outVal);
-      const diffMs = d2 - d1;
-      const nights = Math.round(diffMs / (1000 * 60 * 60 * 24));
-      const totalGuests = (itineraryAdults || 2) + (itineraryChildren || 0);
-      if (nights <= 0) {
-        summaryEl.innerText = "Check-out must be after check-in";
-        summaryEl.className = "text-xs text-center font-bold text-rose-500 bg-rose-500/10 py-2.5 rounded-xl border border-rose-500/20";
-      } else {
-        summaryEl.innerText = `${nights} Night${nights > 1 ? 's' : ''} Selected • ${totalGuests} Guest${totalGuests > 1 ? 's' : ''}`;
-        summaryEl.className = "text-xs text-center font-bold text-brand bg-brand/10 py-2.5 rounded-xl border border-brand/20";
-      }
-    }
-
-    function handleItinerarySubmit(e) {
-      e.preventDefault();
-      const inVal = document.getElementById('itineraryCheckInInput').value;
-      const outVal = document.getElementById('itineraryCheckOutInput').value;
-      const d1 = new Date(inVal);
-      const d2 = new Date(outVal);
-      if (d2 <= d1) {
-        showToast("Check-out date must be after check-in.");
-        return;
-      }
-      itineraryCheckIn = d1;
-      itineraryCheckOut = d2;
-      syncItineraryDisplay();
-      closeItineraryModal();
-      showToast("Itinerary & guests updated!");
-    }
-
-    // --- REVIEWS SYSTEM (POST /api/v1/reviews) ---
-    function openReviewModal(reservationId, propertyId, propertyName, reservationCode, guideId = null) {
-      document.getElementById('reviewReservationId').value = reservationId;
-      document.getElementById('reviewPropertyId').value = propertyId;
-      document.getElementById('reviewGuideId').value = guideId || '';
-      document.getElementById('reviewPropertyName').innerText = propertyName;
-      document.getElementById('reviewBookingCode').innerText = `Ref: ${reservationCode}`;
-      document.getElementById('reviewCommentInput').value = '';
-      setReviewRating(5);
-      document.getElementById('reviewModal').classList.remove('hidden');
-    }
-
-    function closeReviewModal() {
-      document.getElementById('reviewModal').classList.add('hidden');
-    }
-
-    function setReviewRating(r) {
-      activeReviewRating = r;
-      hoveredReviewRating = 0;
-      renderStars(activeReviewRating);
-      const labelEl = document.getElementById('reviewRatingLabel');
-      if (labelEl) labelEl.innerText = ratingDescriptions[r] || `${r} Stars`;
-    }
-
-    function previewReviewRating(r) {
-      hoveredReviewRating = r;
-      renderStars(r);
-      const labelEl = document.getElementById('reviewRatingLabel');
-      if (labelEl) labelEl.innerText = ratingDescriptions[r] || `${r} Stars`;
-    }
-
-    function resetPreviewReviewRating() {
-      hoveredReviewRating = 0;
-      renderStars(activeReviewRating);
-      const labelEl = document.getElementById('reviewRatingLabel');
-      if (labelEl) labelEl.innerText = ratingDescriptions[activeReviewRating] || `${activeReviewRating} Stars`;
-    }
-
-    function renderStars(rating) {
-      for (let i = 1; i <= 5; i++) {
-        const starBtn = document.getElementById(`star-${i}`);
-        if (starBtn) {
-          if (i <= rating) {
-            starBtn.className = "text-2xl text-amber-400 transition hover:scale-110";
-          } else {
-            starBtn.className = "text-2xl text-slate-300 dark:text-slate-600 transition hover:scale-110";
-          }
-        }
-      }
-    }
-
-    async function submitReview(e) {
-      e.preventDefault();
-      const reservationId = document.getElementById('reviewReservationId').value;
-      const propertyId = document.getElementById('reviewPropertyId').value;
-      const guideId = document.getElementById('reviewGuideId').value || null;
-      const comment = document.getElementById('reviewCommentInput').value.trim();
-      const btn = document.getElementById('reviewSubmitBtn');
-
-      if (!window.userToken) {
-        showToast("Please log in to submit a review.");
-        return;
-      }
-
-      btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i><span>Posting...</span>`;
-
-      try {
-        const payload = {
-          reservation_id: reservationId,
-          property_id: propertyId || null,
-          guide_id: guideId || null,
-          rating: activeReviewRating,
-          comment: comment
-        };
-
-        const res = await fetch(`${API_BASE}/reviews`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${window.userToken}`
-          },
-          body: JSON.stringify(payload)
-        });
-
-        const json = await res.json();
-        if (res.ok) {
-          showToast("⭐ Thank you! Your review has been posted.");
-          closeReviewModal();
-          const reviewedMap = JSON.parse(localStorage.getItem('plane_reviewed_trips') || '{}');
-          reviewedMap[reservationId] = activeReviewRating;
-          localStorage.setItem('plane_reviewed_trips', JSON.stringify(reviewedMap));
-          loadMyReservations();
-        } else {
-          alert(`Review submission error: ${json.detail || 'Could not save review'}`);
-        }
-      } catch (err) {
-        alert("Network error submitting review.");
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `<i class="fa-solid fa-paper-plane text-xs"></i><span>Post Review</span>`;
-      }
-    }
-
-    // --- GDPR / CCPA PRIVACY & REGIONAL COMPLIANCE HUB ---
-    async function loadRegionalPolicy() {
-      try {
-        const res = await fetch(`${API_BASE}/compliance/policy`);
-        if (res.ok) {
-          const json = await res.json();
-          const policy = json.data;
-          const badge = document.getElementById('complianceRegionBadge');
-          if (badge && policy) {
-            const taxMode = (policy.tax_display_mode || policy.tax_mode || 'exclusive').toUpperCase();
-            badge.innerText = `${policy.region_name || 'Global'} (${policy.currency || 'BDT'}) • ${taxMode}`;
-            badge.title = policy.statutory_disclosure || (policy.disclosures ? policy.disclosures.pricing : 'Statutory Regional Policy');
-          }
-        }
-      } catch (err) {
-        console.warn("Could not fetch regional compliance policy", err);
-      }
-    }
-
-    async function exportMyUserData() {
-      if (!window.userToken) {
-        showToast("Please log in to export your data.");
-        return;
-      }
-      const btn = document.getElementById('exportDataBtn');
-      const originalHtml = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = `<span class="flex items-center space-x-2"><i class="fa-solid fa-circle-notch fa-spin text-brand"></i><span>Exporting...</span></span>`;
-
-      try {
-        const res = await fetch(`${API_BASE}/compliance/export-my-data`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${window.userToken}`
-          }
-        });
-
-        if (res.ok) {
-          const json = await res.json();
-          const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(json.data, null, 2));
-          const downloadAnchor = document.createElement('a');
-          downloadAnchor.setAttribute("href", dataStr);
-          downloadAnchor.setAttribute("download", `plane_traveler_data_export_${new Date().toISOString().split('T')[0]}.json`);
-          document.body.appendChild(downloadAnchor);
-          downloadAnchor.click();
-          downloadAnchor.remove();
-          showToast("Data export downloaded (GDPR Art. 20).");
-        } else {
-          alert("Failed to export user data.");
-        }
-      } catch (e) {
-        alert("Network error exporting personal data.");
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = originalHtml;
-      }
-    }
-
-    async function anonymizeMyAccount() {
-      if (!window.userToken) return;
-      const confirmed = confirm("Are you sure you want to delete and anonymize your account?\n\nPer GDPR Article 17, your personally identifiable information (name, email, phone) will be permanently scrambled. This action is irreversible.");
-      if (!confirmed) return;
-
-      const btn = document.getElementById('anonymizeAccountBtn');
-      btn.disabled = true;
-      btn.innerHTML = `<span>Processing erasure...</span>`;
-
-      try {
-        const res = await fetch(`${API_BASE}/compliance/anonymize-my-account`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${window.userToken}`
-          }
-        });
-
-        if (res.ok) {
-          alert("Your personal account data has been successfully scrubbed and anonymized per GDPR standards.");
-          closeAuthModal();
-          handleLogout();
-        } else {
-          alert("Could not complete account anonymization.");
-        }
-      } catch (e) {
-        alert("Network error during anonymization request.");
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `<span class="flex items-center space-x-2"><i class="fa-solid fa-user-slash text-rose-500"></i><span>Delete & Anonymize Account</span></span><span class="text-[9px] uppercase font-bold tracking-wider">Art. 17</span>`;
-      }
-    }
-
-    // Production Environment: Natural responsive viewport
-    try {
-      localStorage.removeItem('plane_consumer_view_mode');
-    } catch (e) { }
-
-    function showToast(msg) {
-      const existing = document.getElementById('planeToast');
-      if (existing) existing.remove();
-      const t = document.createElement('div');
-      t.id = 'planeToast';
-      t.className = "fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl z-[100] border border-slate-700 flex items-center space-x-2";
-      t.innerHTML = `<i class="fa-solid fa-circle-check text-brand"></i><span>${msg}</span>`;
-      document.body.appendChild(t);
-      setTimeout(() => { if (t) t.remove(); }, 3500);
-    }
-
-    function updateAuthUI() {
-      const icon = document.getElementById('authProfileIcon') || document.getElementById('authHeaderIcon');
-      const headerLabel = document.getElementById('authHeaderLabel');
-      const headerBtn = document.getElementById('authHeaderBtn');
-      const loggedOutView = document.getElementById('authLoggedOutView');
-      const loggedInView = document.getElementById('authLoggedInView');
-      const nameEl = document.getElementById('loggedInUserName');
-      const emailEl = document.getElementById('loggedInUserEmail');
-
-      if (window.userToken && window.currentUser) {
-        if (icon) {
-          icon.className = "fa-solid fa-circle-user text-sm text-brand";
-        }
-        if (headerLabel) {
-          headerLabel.innerText = window.currentUser.full_name?.split(' ')[0] || 'Traveler';
-        }
-        if (headerBtn) {
-          headerBtn.className = "h-9 px-3 rounded-xl border border-brand/50 dark:border-brand/40 bg-brand/10 dark:bg-[#1a1a1a] text-slate-900 dark:text-white hover:border-brand flex items-center space-x-2 text-xs font-bold transition shadow-xs shrink-0";
-        }
-        if (loggedOutView) loggedOutView.classList.add('hidden');
-        if (loggedInView) loggedInView.classList.remove('hidden');
-        if (nameEl) nameEl.innerText = window.currentUser.full_name || 'Traveler';
-        if (emailEl) emailEl.innerText = window.currentUser.email || '';
-      } else {
-        if (icon) {
-          icon.className = "fa-regular fa-circle-user text-base text-brand";
-        }
-        if (headerLabel) {
-          headerLabel.innerText = 'Profile';
-        }
-        if (headerBtn) {
-          headerBtn.className = "h-9 px-3 rounded-xl border border-slate-200 dark:border-[#333] bg-slate-50 dark:bg-[#1a1a1a] text-slate-700 dark:text-white hover:border-brand flex items-center space-x-2 text-xs font-bold transition shadow-xs shrink-0";
-        }
-        if (loggedOutView) loggedOutView.classList.remove('hidden');
-        if (loggedInView) loggedInView.classList.add('hidden');
-      }
-    }
-
-    function hideSplashScreen() {
-      const splash = document.getElementById('appSplashScreen');
-      if (splash && !splash.classList.contains('opacity-0')) {
-        splash.classList.add('opacity-0', 'pointer-events-none');
-        setTimeout(() => {
-          if (splash.parentNode) splash.parentNode.removeChild(splash);
-        }, 550);
-      }
-    }
-
-    async function initConsumerApp() {
-      // Safety auto-dismiss fallback for slow/unreachable networks
-      setTimeout(hideSplashScreen, 2800);
-
-      if ('scrollRestoration' in history) {
-        history.scrollRestoration = 'manual';
-      }
-      window.scrollTo(0, 0);
-      const appShell = document.getElementById('appShell');
-      if (appShell) appShell.scrollTop = 0;
-      syncItineraryDisplay();
-      loadRegionalPolicy();
-
-      // Restore persistent session
-      const savedToken = localStorage.getItem('plane_user_token');
-      const savedUser = localStorage.getItem('plane_user_info');
-      if (savedToken && savedUser) {
-        try {
-          window.userToken = savedToken;
-          window.currentUser = JSON.parse(savedUser);
-          updateAuthUI();
-        } catch (e) {
-          localStorage.removeItem('plane_user_token');
-          localStorage.removeItem('plane_user_info');
-        }
-      }
-
-      const urlParams = new URLSearchParams(window.location.search);
-      const initialJourney = urlParams.get('journey') || localStorage.getItem('plane_active_journey') || 'hotel';
-      const initialQuery = urlParams.get('destination') || urlParams.get('city') || '';
-      if (initialQuery) {
-        const mobInput = document.getElementById('destinationInput');
-        const deskInput = document.getElementById('destinationInputDesktop');
-        if (mobInput) mobInput.value = initialQuery;
-        if (deskInput) deskInput.value = initialQuery;
-        const clearBtn = document.getElementById('clearSearchBtn');
-        if (clearBtn) clearBtn.classList.remove('hidden');
-      }
-      switchJourney(initialJourney);
-
-      // Restore persisted Map view mode (Default: list view like Flutter app)
-      const savedMapMode = localStorage.getItem('plane_hotel_view_mode') || 'list';
-      applyMapView(savedMapMode === 'map');
-    }
-
-    function openAuthModal() {
-      updateAuthUI();
-      switchAuthMode('otp');
-      document.getElementById('authModal').classList.remove('hidden');
-    }
-
-    function closeAuthModal() {
-      document.getElementById('authModal').classList.add('hidden');
-    }
-
-    async function performLogin(email, password) {
-      const errEl = document.getElementById('loginError');
-      if (errEl) errEl.classList.add('hidden');
-      const btn = document.getElementById('loginSubmitBtn');
-      const originalText = btn ? btn.innerText : "Sign In";
-      if (btn) {
-        btn.innerText = "Signing in...";
-        btn.disabled = true;
-      }
-      try {
-        const res = await fetch(`${API_BASE}/auth/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email.trim(), password: password })
-        });
-        const json = await res.json();
-        if (!res.ok || !json.data) {
-          throw new Error(json.detail || "Invalid email or password.");
-        }
-        window.userToken = json.data.access_token;
-        window.currentUser = json.data.user;
-        localStorage.setItem('plane_user_token', window.userToken);
-        localStorage.setItem('plane_user_info', JSON.stringify(window.currentUser));
-        updateAuthUI();
-        closeAuthModal();
-        showToast(`Signed in as ${window.currentUser.full_name || 'Traveler'}`);
-        return true;
-      } catch (e) {
-        console.error("Auth error:", e);
-        if (errEl) {
-          errEl.innerText = e.message || "Failed to log in. Please check credentials.";
-          errEl.classList.remove('hidden');
-        }
-        return false;
-      } finally {
-        if (btn) {
-          btn.innerText = originalText;
-          btn.disabled = false;
-        }
-      }
-    }
-
-    async function handleDemoQuickLogin() {
-      await performLogin('john.doe@example.com', 'Password123!');
-    }
-
-    async function handleSocialLogin(provider) {
-      showToast(`Connecting via ${provider}...`);
-      await handleDemoQuickLogin();
-    }
-
-    let currentOtpPurpose = 'login';
-    let currentOtpTarget = '';
-
-    function switchAuthMode(mode) {
-      const otpForm = document.getElementById('authOtpForm');
-      const loginForm = document.getElementById('authLoginForm');
-      const registerForm = document.getElementById('authRegisterForm');
-      const tabOtp = document.getElementById('authTabOtp');
-      const tabLogin = document.getElementById('authTabLogin');
-      const tabRegister = document.getElementById('authTabRegister');
-
-      const errLogin = document.getElementById('loginError');
-      const errReg = document.getElementById('registerError');
-      const errOtpSend = document.getElementById('otpSendError');
-      const errOtpVerify = document.getElementById('otpVerifyError');
-      if (errLogin) errLogin.classList.add('hidden');
-      if (errReg) errReg.classList.add('hidden');
-      if (errOtpSend) errOtpSend.classList.add('hidden');
-      if (errOtpVerify) errOtpVerify.classList.add('hidden');
-
-      const activeTab = "flex-1 py-1.5 text-xs font-bold rounded-lg bg-brand text-white border border-white/20 shadow-xs transition flex items-center justify-center space-x-1";
-      const inactiveTab = "flex-1 py-1.5 text-xs font-semibold rounded-lg text-black/70 dark:text-white/70 hover:text-black dark:hover:text-white transition flex items-center justify-center space-x-1";
-
-      if (tabOtp) tabOtp.className = inactiveTab;
-      if (tabLogin) tabLogin.className = inactiveTab;
-      if (tabRegister) tabRegister.className = inactiveTab;
-
-      if (otpForm) otpForm.classList.add('hidden');
-      if (loginForm) loginForm.classList.add('hidden');
-      if (registerForm) registerForm.classList.add('hidden');
-
-      if (mode === 'otp') {
-        currentOtpPurpose = 'login';
-        if (otpForm) otpForm.classList.remove('hidden');
-        if (tabOtp) tabOtp.className = activeTab;
-      } else if (mode === 'login') {
-        if (loginForm) loginForm.classList.remove('hidden');
-        if (tabLogin) tabLogin.className = activeTab;
-      } else if (mode === 'register') {
-        if (registerForm) registerForm.classList.remove('hidden');
-        if (tabRegister) tabRegister.className = activeTab;
-      }
-    }
-
-    function resetOtpStep() {
-      const stepSend = document.getElementById('otpStepSend');
-      const stepVerify = document.getElementById('otpStepVerify');
-      if (stepSend) stepSend.classList.remove('hidden');
-      if (stepVerify) stepVerify.classList.add('hidden');
-      const codeInput = document.getElementById('otpCodeInput');
-      if (codeInput) codeInput.value = '';
-    }
-
-    function startPasswordRecovery() {
-      switchAuthMode('otp');
-      currentOtpPurpose = 'recovery';
-      showToast("Enter your email or phone to receive a recovery OTP code.");
-    }
-
-    async function requestOtpCode() {
-      const input = document.getElementById('otpTargetInput');
-      const errEl = document.getElementById('otpSendError');
-      const btn = document.getElementById('otpSendBtn');
-      if (errEl) errEl.classList.add('hidden');
-
-      const target = (input ? input.value : '').trim();
-      if (!target) {
-        if (errEl) {
-          errEl.innerText = "Please enter your Gmail address or phone number.";
-          errEl.classList.remove('hidden');
-        }
-        return;
-      }
-
-      const originalHtml = btn ? btn.innerHTML : "Send 6-Digit OTP";
-      if (btn) {
-        btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-xs"></i><span>Dispatching Code...</span>`;
-        btn.disabled = true;
-      }
-
-      try {
-        const res = await fetch(`${API_BASE}/auth/otp/send`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ target: target, purpose: currentOtpPurpose })
-        });
-        const json = await res.json();
-        if (!res.ok) {
-          throw new Error(json.detail || "Unable to send verification code.");
-        }
-
-        currentOtpTarget = target;
-        const targetDisplay = document.getElementById('otpTargetDisplay');
-        if (targetDisplay) targetDisplay.innerText = target;
-
-        const stepSend = document.getElementById('otpStepSend');
-        const stepVerify = document.getElementById('otpStepVerify');
-        if (stepSend) stepSend.classList.add('hidden');
-        if (stepVerify) stepVerify.classList.remove('hidden');
-
-        const hintMsg = json.data?.dev_code_hint ? ` (Code: ${json.data.dev_code_hint})` : '';
-        showToast(`Verification code sent to ${target}!${hintMsg}`);
-
-        const codeInput = document.getElementById('otpCodeInput');
-        if (codeInput) {
-          codeInput.value = '';
-          codeInput.focus();
-        }
-      } catch (err) {
-        if (errEl) {
-          errEl.innerText = err.message || "Failed to send code.";
-          errEl.classList.remove('hidden');
-        }
-      } finally {
-        if (btn) {
-          btn.innerHTML = originalHtml;
-          btn.disabled = false;
-        }
-      }
-    }
-
-    async function submitOtpVerification() {
-      const codeInput = document.getElementById('otpCodeInput');
-      const errEl = document.getElementById('otpVerifyError');
-      const btn = document.getElementById('otpVerifyBtn');
-      if (errEl) errEl.classList.add('hidden');
-
-      const code = (codeInput ? codeInput.value : '').trim();
-      if (!code || code.length < 6) {
-        if (errEl) {
-          errEl.innerText = "Please enter the full 6-digit verification code.";
-          errEl.classList.remove('hidden');
-        }
-        return;
-      }
-
-      const originalHtml = btn ? btn.innerHTML : "Verify & Continue";
-      if (btn) {
-        btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-xs"></i><span>Verifying Code...</span>`;
-        btn.disabled = true;
-      }
-
-      try {
-        const res = await fetch(`${API_BASE}/auth/otp/verify`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            target: currentOtpTarget,
-            otp_code: code,
-            purpose: currentOtpPurpose
-          })
-        });
-        const json = await res.json();
-        if (!res.ok || !json.data) {
-          throw new Error(json.detail || "Verification failed. Check the code and try again.");
-        }
-
-        window.userToken = json.data.access_token;
-        window.currentUser = json.data.user;
-        localStorage.setItem('plane_user_token', window.userToken);
-        localStorage.setItem('plane_user_info', JSON.stringify(window.currentUser));
-
-        updateAuthUI();
-        closeAuthModal();
-        resetOtpStep();
-        showToast(`Welcome, ${window.currentUser.full_name || 'Traveler'}!`);
-      } catch (err) {
-        if (errEl) {
-          errEl.innerText = err.message || "Invalid or expired code.";
-          errEl.classList.remove('hidden');
-        }
-      } finally {
-        if (btn) {
-          btn.innerHTML = originalHtml;
-          btn.disabled = false;
-        }
-      }
-    }
-
-    async function handleRegister(e) {
-      e.preventDefault();
-      const fullName = document.getElementById('registerFullName').value.trim();
-      const email = document.getElementById('registerEmail').value.trim();
-      const password = document.getElementById('registerPassword').value;
-      const phone = document.getElementById('registerPhone')?.value?.trim() || null;
-      const errEl = document.getElementById('registerError');
-      if (errEl) errEl.classList.add('hidden');
-      const btn = document.getElementById('registerSubmitBtn');
-      const originalHtml = btn ? btn.innerHTML : "Create Account";
-      if (btn) {
-        btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i><span>Creating Account...</span>`;
-        btn.disabled = true;
-      }
-
-      try {
-        const res = await fetch(`${API_BASE}/auth/register`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            full_name: fullName,
-            email: email,
-            password: password,
-            phone_number: phone,
-            role: "CUSTOMER"
-          })
-        });
-        const json = await res.json();
-        if (!res.ok) {
-          throw new Error(json.detail || "Registration failed. Email may already be in use.");
-        }
-        showToast("Account created successfully! Signing in...");
-        await performLogin(email, password);
-      } catch (err) {
-        if (errEl) {
-          errEl.innerText = err.message || "Failed to create account.";
-          errEl.classList.remove('hidden');
-        }
-      } finally {
-        if (btn) {
-          btn.innerHTML = originalHtml;
-          btn.disabled = false;
-        }
-      }
-    }
-
-    async function handleEmailLogin(e) {
-      e.preventDefault();
-      const email = document.getElementById('loginEmail').value.trim();
-      const password = document.getElementById('loginPassword').value;
-      await performLogin(email, password);
-    }
-
-    function handleLogout() {
-      window.userToken = null;
-      window.currentUser = null;
-      localStorage.removeItem('plane_user_token');
-      localStorage.removeItem('plane_user_info');
-      updateAuthUI();
-      closeAuthModal();
-      showToast("Signed out successfully.");
-    }
-
-    async function loginBeta() {
-      return await performLogin('john.doe@example.com', 'Password123!');
-    }
-
-    function clearSearchInput() {
-      const mobInput = document.getElementById('destinationInput');
-      const deskInput = document.getElementById('destinationInputDesktop');
-      if (mobInput) mobInput.value = '';
-      if (deskInput) deskInput.value = '';
-      const clearBtn = document.getElementById('clearSearchBtn');
-      if (clearBtn) clearBtn.classList.add('hidden');
-      if (currentJourney === 'hotel') loadHotels();
-      else loadResorts();
-    }
-
-    function handleDestinationSearch(val) {
-      clearTimeout(searchDebounce);
-      const mobInput = document.getElementById('destinationInput');
-      const deskInput = document.getElementById('destinationInputDesktop');
-      const q = (val !== undefined ? val : (deskInput && deskInput.value) || (mobInput && mobInput.value) || '').trim();
-
-      if (mobInput && mobInput.value !== q) mobInput.value = q;
-      if (deskInput && deskInput.value !== q) deskInput.value = q;
-
-      const clearBtn = document.getElementById('clearSearchBtn');
-      if (clearBtn) {
-        if (q.length > 0) clearBtn.classList.remove('hidden');
-        else clearBtn.classList.add('hidden');
-      }
-      searchDebounce = setTimeout(() => {
-        if (currentJourney === 'hotel') {
-          loadHotels(q);
-        } else if (currentJourney === 'resort') {
-          loadResorts(q);
-        } else {
-          loadGuides(q);
-        }
-      }, 300);
-    }
-
-    function applyMapView(showMap) {
-      isMapView = showMap;
-      const mapContainer = document.getElementById('mapViewContainer');
-      const btn = document.getElementById('mapToggleBtn');
-      const icon = document.getElementById('mapToggleIcon');
-      const text = document.getElementById('mapToggleText');
-
-      const btnDesk = document.getElementById('mapToggleBtnDesktop');
-      const iconDesk = document.getElementById('mapToggleIconDesktop');
-      const textDesk = document.getElementById('mapToggleTextDesktop');
-
-      const activeBtnClasses = ['bg-slate-200', 'dark:bg-white/20', 'border-slate-800', 'dark:border-white', 'text-black', 'dark:text-white', 'font-extrabold'];
-      const inactiveBtnClasses = ['bg-slate-50', 'dark:bg-[#1a1a1a]', 'border-slate-200', 'dark:border-[#333]', 'text-black', 'dark:text-white', 'font-semibold'];
-
-      if (isMapView) {
-        // Button shows "List" with active highlight
-        if (icon) icon.className = 'fa-solid fa-list text-black dark:text-white text-xs';
-        if (text) text.innerText = 'List';
-        if (btn) {
-          inactiveBtnClasses.forEach(c => btn.classList.remove(c));
-          activeBtnClasses.forEach(c => btn.classList.add(c));
-        }
-
-        if (iconDesk) iconDesk.className = 'fa-solid fa-list text-black dark:text-white text-xs';
-        if (textDesk) textDesk.innerText = 'List';
-        if (btnDesk) {
-          inactiveBtnClasses.forEach(c => btnDesk.classList.remove(c));
-          activeBtnClasses.forEach(c => btnDesk.classList.add(c));
-        }
-
-        // Show the map, results feed stays visible
-        if (mapContainer) mapContainer.classList.remove('hidden');
-
-        if (!leafletMap) {
-          initLeafletMap();
-        } else {
-          setTimeout(() => {
-            leafletMap.invalidateSize();
-          }, 150);
-        }
-        const items = currentJourney === 'hotel' ? currentHotels : currentResorts;
-        if (items && items.length > 0) {
-          renderMapMarkers(items, currentJourney);
-          setTimeout(() => { resetMapBounds(); }, 200);
-        }
-      } else {
-        // Button shows "Map" with inactive style
-        if (icon) icon.className = 'fa-solid fa-map text-black dark:text-white text-xs';
-        if (text) text.innerText = 'Map';
-        if (btn) {
-          activeBtnClasses.forEach(c => btn.classList.remove(c));
-          inactiveBtnClasses.forEach(c => btn.classList.add(c));
-        }
-
-        if (iconDesk) iconDesk.className = 'fa-solid fa-map text-black dark:text-white text-xs';
-        if (textDesk) textDesk.innerText = 'Map';
-        if (btnDesk) {
-          activeBtnClasses.forEach(c => btnDesk.classList.remove(c));
-          inactiveBtnClasses.forEach(c => btnDesk.classList.add(c));
-        }
-
-        // Hide the map, results feed stays visible
-        if (mapContainer) mapContainer.classList.add('hidden');
-      }
-    }
-
-    function toggleMapView() {
-      applyMapView(!isMapView);
-      localStorage.setItem('plane_hotel_view_mode', isMapView ? 'map' : 'list');
-    }
-
-    function resetMapBounds() {
-      if (!leafletMap || !mapMarkersGroup) return;
-      const items = currentJourney === 'hotel' ? currentHotels : currentResorts;
-      const bangaloreItems = items.filter(it => (it.city && it.city.toLowerCase().includes('bangalore')) || (it.country && it.country.toLowerCase().includes('india')));
-      if (bangaloreItems.length > 0) {
-        const bGroup = L.featureGroup(bangaloreItems.map(m => L.marker([m.latitude, m.longitude])));
-        leafletMap.fitBounds(bGroup.getBounds().pad(0.35), { maxZoom: 13 });
-      } else {
-        const bounds = mapMarkersGroup.getBounds();
-        if (bounds.isValid()) {
-          leafletMap.fitBounds(bounds.pad(0.2));
-        }
-      }
-    }
-
-    // =========================================================================
-    // MAP DOCKING SYSTEM (SWAPPABLE PROVIDERS - BATTERY SWAP ARCHITECTURE)
-    // To switch map vendors across Desktop & Mobile Web, simply change activeProvider!
-    // =========================================================================
-    const MapDock = {
-      // ⚡ BATTERY SWAP: Change this single value to switch map providers!
-      // Options: 'osm' | 'mapTiler' | 'stadia' | 'cartoVoyager'
-      activeProvider: 'osm',
-
-      // Optional API keys for hosted providers (leave empty for keyless providers)
-      keys: {
-        mapTiler: '',
-        stadia: '',
-        carto: ''
-      },
-
-      providers: {
-        // 1. OpenStreetMap: 100% free, universal rural Asian village coverage, zero setup required
-        osm: {
-          name: 'OpenStreetMap Standard',
-          url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-          options: {
-            maxZoom: 19,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          }
-        },
-
-        // 2. MapTiler: Official OpenMapTiles worldwide dataset (100,000 requests/month free tier)
-        mapTiler: {
-          name: 'MapTiler Streets v2',
-          getUrl: (key) => key ? `https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=${key}` : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-          options: {
-            maxZoom: 19,
-            attribution: '&copy; <a href="https://www.maptiler.com/">MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
-          }
-        },
-
-        // 3. Stadia Maps: Alidade Smooth / Outdoors style (200,000 requests/month free tier)
-        stadia: {
-          name: 'Stadia Maps Alidade',
-          getUrl: (key) => key ? `https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png?api_key=${key}` : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-          options: {
-            maxZoom: 20,
-            attribution: '&copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
-          }
-        },
-
-        // 4. CartoDB Voyager: Clean travel map raster styling
-        cartoVoyager: {
-          name: 'CartoDB Voyager',
-          getUrl: (key) => key ? `https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?api_key=${key}` : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-          options: {
-            subdomains: 'abcd',
-            maxZoom: 20,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          }
-        }
-      },
-
-      // Returns a fully configured Leaflet tile layer based on activeProvider
-      createTileLayer() {
-        const prov = this.providers[this.activeProvider] || this.providers.osm;
-        const key = this.keys[this.activeProvider] || '';
-        const tileUrl = prov.getUrl ? prov.getUrl(key) : prov.url;
-        return L.tileLayer(tileUrl, prov.options);
-      }
-    };
-
-    function initLeafletMap() {
-      const mapEl = document.getElementById('consumerMap');
-      if (!mapEl) return;
-      if (!mapEl.classList.contains('leaflet-container')) {
-        mapEl.classList.add('leaflet-container');
-      }
-
-      if (leafletMap) {
-        leafletMap.invalidateSize();
-        return;
-      }
-
-      leafletMap = L.map('consumerMap', {
-        zoomControl: false
-      }).setView([23.8103, 90.4125], 11);
-
-      L.control.zoom({ position: 'bottomright' }).addTo(leafletMap);
-
-      // Plugs directly into the MapDock provider system
-      MapDock.createTileLayer().addTo(leafletMap);
-
-      mapMarkersGroup = L.featureGroup().addTo(leafletMap);
-
-      // Real-time map viewport listener (Search as I move)
-      leafletMap.on('moveend', () => {
-        if (searchAsMapMoves) {
-          applyMapViewportFilter();
-        }
-      });
-
-      setTimeout(() => {
-        leafletMap.invalidateSize();
-        resetMapBounds();
-      }, 250);
-    }
-
-    function locateOnMap(id) {
-      if (!isMapView) {
-        applyMapView(true);
-      }
-      const items = currentJourney === 'hotel' ? currentHotels : currentResorts;
-      const item = items.find(x => x.id === id);
-      if (!item || !item.latitude || !item.longitude) return;
-
-      highlightCard(id, false);
-
-      const mapContainer = document.getElementById('mapViewContainer');
-      if (mapContainer) {
-        mapContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-
-      setTimeout(() => {
-        if (leafletMap) {
-          leafletMap.invalidateSize();
-          leafletMap.flyTo([item.latitude, item.longitude], 15, {
-            animate: true,
-            duration: 0.6
-          });
-          const marker = markersById[id];
-          if (marker) {
-            marker.openPopup();
-          }
-        }
-      }, 200);
-    }
-
-    function highlightCard(id, scrollToList = false) {
-      document.querySelectorAll('.property-card').forEach(el => {
-        el.classList.remove('ring-4', 'ring-brand', 'border-brand', 'scale-[1.01]', 'shadow-xl');
-      });
-      const card = document.getElementById(`prop-card-${id}`);
-      if (card) {
-        card.classList.add('ring-4', 'ring-brand', 'border-brand', 'scale-[1.01]', 'shadow-xl');
-        if (scrollToList) {
-          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      }
-    }
-
-    function renderMapMarkers(items, type) {
-      if (!leafletMap || !mapMarkersGroup) return;
-      const mapEl = document.getElementById('consumerMap');
-      if (mapEl && !mapEl.classList.contains('leaflet-container')) {
-        mapEl.classList.add('leaflet-container');
-      }
-      leafletMap.invalidateSize();
-      mapMarkersGroup.clearLayers();
-      markersById = {};
-
-      if (!items || items.length === 0) return;
-
-      const isResort = type === 'resort';
-
-      items.forEach(item => {
-        if (!item.latitude || !item.longitude) return;
-
-        const price = isResort
-          ? `From ৳${item.starting_price_per_night}`
-          : `৳${item.min_price_per_night}`;
-
-        const badgeBg = isResort ? '#0d9488' : '#4f46e5';
-
-        const customIcon = L.divIcon({
-          className: 'custom-map-pin',
-          html: `
-            <div style="background-color: ${badgeBg};" class="text-white font-extrabold text-[11px] px-2.5 py-1 rounded-full shadow-lg border-2 border-white flex items-center justify-center cursor-pointer hover:scale-110 transition whitespace-nowrap transform -translate-x-1/2 -translate-y-1/2">
-              ${price}
-            </div>
-          `,
-          iconSize: [60, 24],
-          iconAnchor: [0, 0]
-        });
-
-        const marker = L.marker([item.latitude, item.longitude], { icon: customIcon });
-
-        const popupHtml = `
-          <div style="min-width: 170px;" class="p-1 font-sans">
-            <img src="${item.cover_image_url}" style="height: 85px; width: 100%; object-fit: cover; border-radius: 8px; margin-bottom: 6px;">
-            <div style="font-weight: 700; font-size: 12px; line-height: 1.2; margin-bottom: 2px;">${item.name}</div>
-            <div style="font-size: 11px; color: #64748b; margin-bottom: 4px;">⭐ ${item.review_score} • ${item.city}</div>
-            <div style="font-weight: 800; font-size: 12px; color: ${badgeBg}; margin-bottom: 6px;">${price} / nt</div>
-            <button onclick="openPropertyDetail('${item.id}', '${isResort ? 'resort' : 'hotel'}')" style="width: 100%; background-color: #0f172a; color: #ffffff; padding: 5px 0; border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer; border: none;">
-              View Details
-            </button>
-          </div>
-        `;
-
-        marker.bindPopup(popupHtml, { maxWidth: 220, closeButton: false });
-
-        marker.on('click', () => {
-          highlightCard(item.id, true);
-        });
-
-        markersById[item.id] = marker;
-        mapMarkersGroup.addLayer(marker);
-      });
-
-      try {
-        // Focus primarily on Dhaka / Bangladesh destination
-        const dhakaItems = items.filter(it => (it.city && it.city.toLowerCase().includes('dhaka')) || (it.country && it.country.toLowerCase().includes('bangladesh')));
-        if (dhakaItems.length > 0) {
-          const dGroup = L.featureGroup(dhakaItems.map(m => L.marker([m.latitude, m.longitude])));
-          leafletMap.fitBounds(dGroup.getBounds().pad(0.35), { maxZoom: 12 });
-        } else {
-          const bounds = mapMarkersGroup.getBounds();
-          if (bounds.isValid()) {
-            leafletMap.fitBounds(bounds.pad(0.2));
-          }
-        }
-      } catch (e) {
-        leafletMap.setView([23.8103, 90.4125], 11);
-      }
-    }
-
-    function toggleSearchAsMapMoves(enabled) {
-      searchAsMapMoves = enabled;
-      if (searchAsMapMoves) {
-        applyMapViewportFilter();
-      } else {
-        const items = currentJourney === 'hotel' ? currentHotels : currentResorts;
-        items.forEach(p => {
-          const card = document.getElementById(`prop-card-${p.id}`);
-          if (card) card.classList.remove('hidden');
-        });
-        const countEl = document.getElementById('mapPropertiesCount');
-        if (countEl) countEl.innerText = "Interactive property pins";
-      }
-    }
-
-    function applyMapViewportFilter() {
-      if (!leafletMap || currentJourney === 'guide') return;
-      const bounds = leafletMap.getBounds();
-      const items = currentJourney === 'hotel' ? currentHotels : currentResorts;
-      let visibleCount = 0;
-      items.forEach(p => {
-        const card = document.getElementById(`prop-card-${p.id}`);
-        if (!p.latitude || !p.longitude) {
-          if (card) card.classList.remove('hidden');
-          return;
-        }
-        const isInside = bounds.contains([parseFloat(p.latitude), parseFloat(p.longitude)]);
-        if (card) {
-          if (isInside) {
-            card.classList.remove('hidden');
-            visibleCount++;
-          } else {
-            card.classList.add('hidden');
-          }
-        }
-      });
-
-      const countEl = document.getElementById('mapPropertiesCount');
-      if (countEl) {
-        countEl.innerText = `${visibleCount} properties in map viewport`;
-      }
-    }
-
-    function selectPaymentMethod(method) {
-      selectedPaymentMethod = method;
-      const methods = ['card', 'wallet', 'regional'];
-      methods.forEach(m => {
-        const btn = document.getElementById(`payMethod-${m}`);
-        const view = document.getElementById(`payForm${m.charAt(0).toUpperCase() + m.slice(1)}`);
-        if (btn) {
-          if (m === method) {
-            btn.className = "py-2.5 px-2 rounded-xl border border-slate-800 dark:border-white bg-slate-200 dark:bg-white/20 text-black dark:text-white font-extrabold flex flex-col items-center justify-center space-y-1 transition";
-          } else {
-            btn.className = "py-2.5 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-black dark:text-white hover:border-slate-400 dark:hover:border-slate-500 flex flex-col items-center justify-center space-y-1 transition";
-          }
-        }
-        if (view) {
-          if (m === method) view.classList.remove('hidden');
-          else view.classList.add('hidden');
-        }
-      });
-
-      const payBtnText = document.getElementById('payBtnText');
-      if (payBtnText) {
-        if (method === 'wallet') payBtnText.innerText = `Authorize with Apple / Google Pay`;
-        else if (method === 'regional') payBtnText.innerText = `Proceed with Instant Payment`;
-        else payBtnText.innerText = `Confirm & Pay`;
-      }
-    }
-
-    function openFiltersModal() {
-      const modal = document.getElementById('filtersModal');
-      if (modal) modal.classList.remove('hidden');
-    }
-
-    function closeFiltersModal() {
-      const modal = document.getElementById('filtersModal');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    function selectMinRating(r) {
-      filterMinRating = r;
-      [0, 3, 4, 4.5].forEach(val => {
-        const btn = document.getElementById(`ratingBtn-${val}`);
-        if (!btn) return;
-        if (val === r) {
-          btn.className = "py-2 rounded-xl border border-slate-800 dark:border-white bg-slate-200 dark:bg-white/20 text-black dark:text-white font-extrabold";
-        } else {
-          btn.className = "py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-black dark:text-white";
-        }
-      });
-    }
-
-    function resetFilters() {
-      selectedSort = 'recommended';
-      filterMaxPrice = null;
-      filterMinRating = 0;
-      filterAmenities = [];
-      ['pool', 'beach', 'spa', 'wifi', 'gym', 'breakfast'].forEach(k => {
-        const cb = document.getElementById(`amenity-${k}`);
-        if (cb) cb.checked = false;
-      });
-      const sortSel = document.getElementById('filterSortSelect');
-      const maxIn = document.getElementById('filterMaxPriceInput');
-      if (sortSel) sortSel.value = 'recommended';
-      if (maxIn) maxIn.value = '';
-      selectMinRating(0);
-      closeFiltersModal();
-      if (currentJourney === 'hotel') loadHotels();
-      else if (currentJourney === 'resort') loadResorts();
-      else loadGuides();
-    }
-
-    function handleFiltersSubmit(e) {
-      if (e) e.preventDefault();
-      const sortSel = document.getElementById('filterSortSelect');
-      const maxIn = document.getElementById('filterMaxPriceInput');
-      selectedSort = sortSel ? sortSel.value : 'recommended';
-      filterMaxPrice = maxIn && maxIn.value ? parseFloat(maxIn.value) : null;
-      filterAmenities = [];
-      ['pool', 'beach', 'spa', 'wifi', 'gym', 'breakfast'].forEach(k => {
-        const cb = document.getElementById(`amenity-${k}`);
-        if (cb && cb.checked) filterAmenities.push(cb.value);
-      });
-      closeFiltersModal();
-      if (currentJourney === 'hotel') loadHotels();
-      else if (currentJourney === 'resort') loadResorts();
-      else loadGuides();
-    }
-
-    function switchJourney(type) {
-      currentJourney = type;
-      localStorage.setItem('plane_active_journey', type);
-      const hotelBtn = document.getElementById('tab-hotel');
-      const resortBtn = document.getElementById('tab-resort');
-      const guideBtn = document.getElementById('tab-guide');
-      const hotelMobBtn = document.getElementById('tab-hotel-mobile');
-      const resortMobBtn = document.getElementById('tab-resort-mobile');
-      const guideMobBtn = document.getElementById('tab-guide-mobile');
-
-      const activeClass = "flex-1 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 bg-brand text-white border border-white/20 active-tab shadow-sm";
-      const inactiveClass = "flex-1 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 text-black/70 dark:text-white/70 hover:text-black dark:hover:text-white";
-
-      [hotelBtn, resortBtn, guideBtn, hotelMobBtn, resortMobBtn, guideMobBtn].forEach(b => {
-        if (b) b.className = inactiveClass;
-      });
-
-      const destInput = document.getElementById('destinationInput');
-      const destInputDesk = document.getElementById('destinationInputDesktop');
-      const currentQuery = (destInputDesk && destInputDesk.value) || (destInput && destInput.value) || '';
-
-      if (type === 'hotel') {
-        if (hotelBtn) hotelBtn.className = activeClass;
-        if (hotelMobBtn) hotelMobBtn.className = activeClass;
-        if (destInput) destInput.placeholder = "Where to? (e.g. Dhaka, Gulshan, Banani)";
-        if (destInputDesk) destInputDesk.placeholder = "Where to? (e.g. Dhaka, Gulshan, Banani)";
-        loadHotels(currentQuery);
-      } else if (type === 'resort') {
-        if (resortBtn) resortBtn.className = activeClass;
-        if (resortMobBtn) resortMobBtn.className = activeClass;
-        if (destInput) destInput.placeholder = "Where to? (e.g. Gazipur, Padma, Sreepur)";
-        if (destInputDesk) destInputDesk.placeholder = "Where to? (e.g. Gazipur, Padma, Sreepur)";
-        loadResorts(currentQuery);
-      } else if (type === 'guide') {
-        if (guideBtn) guideBtn.className = activeClass;
-        if (guideMobBtn) guideMobBtn.className = activeClass;
-        if (destInput) destInput.placeholder = "Search guides by specialty (Snorkeling, Hiking) or language...";
-        if (destInputDesk) destInputDesk.placeholder = "Search guides by specialty (Snorkeling, Hiking) or language...";
-        loadGuides(currentQuery);
-      }
-
-      if (isMapView && type !== 'guide') {
-        setTimeout(() => {
-          if (leafletMap) {
-            leafletMap.invalidateSize();
-          }
-          const items = type === 'hotel' ? currentHotels : currentResorts;
-          if (items && items.length > 0) {
-            renderMapMarkers(items, type);
-            resetMapBounds();
-          }
-        }, 150);
-      }
-    }
-
-    // --- PRINTABLE TRAVEL VOUCHER MODAL ---
-    function openVoucherModal(tripId) {
-      const t = currentTripsById[tripId];
-      if (!t) return;
-      document.getElementById('voucherReservationCode').innerText = t.reservation_code;
-      document.getElementById('voucherStatusBadge').innerText = t.status;
-      document.getElementById('voucherPropertyName').innerText = t.property_name;
-      document.getElementById('voucherPropertyType').innerText = (t.booking_type || '').includes('RESORT') ? 'Luxury Sanctuary Resort' : 'City Hotel';
-      document.getElementById('voucherGuestCount').innerText = `${t.guest_count || 2} Guests (${t.total_nights} Nights)`;
-      document.getElementById('voucherCheckIn').innerText = t.check_in_date;
-      document.getElementById('voucherCheckOut').innerText = t.check_out_date;
-      document.getElementById('voucherTotalPaid').innerText = `৳${t.total_amount} ${t.currency || 'BDT'}`;
-
-      const guideRow = document.getElementById('voucherGuideRow');
-      if (t.guide_item) {
-        guideRow.classList.remove('hidden');
-        document.getElementById('voucherGuidePhoto').src = t.guide_item.guide_photo_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300';
-        document.getElementById('voucherGuideName').innerText = `Bundled Guide: ${t.guide_item.guide_name}`;
-        document.getElementById('voucherGuideDate').innerText = `Exclusivity Confirmed for ${t.guide_item.service_date}`;
-      } else {
-        guideRow.classList.add('hidden');
-      }
-
-      document.getElementById('voucherModal').classList.remove('hidden');
-    }
-
-    function closeVoucherModal() {
-      document.getElementById('voucherModal').classList.add('hidden');
-    }
-
-    // --- DEDICATED CERTIFIED LOCAL GUIDES ROSTER ---
-    async function loadGuides(query = '') {
-      const feed = document.getElementById('resultsFeed');
-      if (!feed) return;
-      feed.innerHTML = `
-        <div class="col-span-full flex flex-col items-center justify-center py-16 space-y-3">
-          <i class="fa-solid fa-circle-notch fa-spin text-brand text-3xl"></i>
-          <p class="text-xs text-slate-400 font-semibold">Discovering certified local guides & resident naturalists...</p>
-        </div>`;
-
-      try {
-        const url = `${API_BASE}/guides`;
-        const res = await fetch(url);
-        const json = await res.json();
-        let guides = json.data || [];
-
-        // Text query search
-        if (query) {
-          const q = query.toLowerCase();
-          guides = guides.filter(g =>
-            (g.full_name && g.full_name.toLowerCase().includes(q)) ||
-            (g.headline && g.headline.toLowerCase().includes(q)) ||
-            (g.specialties && g.specialties.some(s => s.toLowerCase().includes(q))) ||
-            (g.languages && g.languages.some(l => l.toLowerCase().includes(q)))
-          );
-        }
-
-        // Apply Price Filter
-        if (filterMaxPrice) {
-          guides = guides.filter(g => parseFloat(g.daily_rate || 0) <= filterMaxPrice);
-        }
-
-        // Apply Min Rating Filter
-        if (filterMinRating > 0) {
-          guides = guides.filter(g => parseFloat(g.rating || 0) >= filterMinRating);
-        }
-
-        // Apply Sorting
-        if (selectedSort === 'price_low') {
-          guides.sort((a, b) => parseFloat(a.daily_rate || 0) - parseFloat(b.daily_rate || 0));
-        } else if (selectedSort === 'price_high') {
-          guides.sort((a, b) => parseFloat(b.daily_rate || 0) - parseFloat(a.daily_rate || 0));
-        } else if (selectedSort === 'rating') {
-          guides.sort((a, b) => parseFloat(b.rating || 0) - parseFloat(a.rating || 0));
-        }
-
-        currentGuides = guides;
-
-        const bannerHtml = `
-          <div class="col-span-full bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/30 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-sm mb-2">
-            <div class="space-y-2 max-w-2xl">
-              <div class="flex items-center space-x-2">
-                <span class="bg-amber-500 text-black text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full tracking-wider shadow-sm flex items-center gap-1">
-                  <i class="fa-solid fa-clock text-[9px]"></i> Coming Soon to Production v1.1
-                </span>
-                <span class="text-xs text-amber-600 dark:text-amber-400 font-bold">Curated Resident Guides</span>
-              </div>
-              <h2 class="text-2xl font-black text-slate-900 dark:text-white">Resident Local Tour Guides</h2>
-              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                We are actively vetting and onboarding certified resident naturalists and cultural guides across our resort destinations. Explore verified preview profiles below or join our VIP waitlist to get early-access booking notifications!
-              </p>
-            </div>
-            <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto shrink-0">
-              <button onclick="handleGuideWaitlist()" class="px-5 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition shadow-md flex items-center justify-center space-x-2">
-                <i class="fa-solid fa-bell"></i>
-                <span>Join VIP Waitlist</span>
-              </button>
-              <button onclick="switchJourney('resort')" class="px-5 py-3 rounded-2xl bg-white dark:bg-slate-800 text-slate-800 dark:text-white font-bold text-xs border border-slate-200 dark:border-slate-700 hover:border-amber-500 transition flex items-center justify-center space-x-1.5 shadow-sm">
-                <i class="fa-solid fa-umbrella-beach text-amber-500"></i>
-                <span>Explore Resorts</span>
-              </button>
-            </div>
-          </div>
-        `;
-
-        if (guides.length === 0) {
-          feed.innerHTML = bannerHtml + `
-            <div class="col-span-full text-center py-12 space-y-2">
-              <i class="fa-solid fa-person-hiking text-3xl text-slate-400"></i>
-              <p class="text-xs text-slate-500 font-bold">No certified local guides matching criteria.</p>
-              <button onclick="resetFilters(); clearSearchInput();" class="text-xs text-brand font-bold hover:underline">Reset Filters</button>
-            </div>`;
-          return;
-        }
-
-        feed.innerHTML = bannerHtml + guides.map(g => {
-          return `
-            <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
-              <!-- Guide Photo with Gradient & Verification Badges -->
-              <div onclick="showGuideModal('${g.id}')" class="relative h-52 cursor-pointer overflow-hidden">
-                <img src="${g.profile_photo_url}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'">
-                <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none"></div>
-                
-                <div class="absolute top-3 left-3 flex gap-1.5 flex-wrap">
-                  <span class="bg-amber-500 text-black text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full shadow-sm flex items-center space-x-1">
-                    <i class="fa-solid fa-clock text-[9px] mr-1"></i> Preview Profile
-                  </span>
-                  ${g.is_verified ? `
-                    <span class="bg-blue-600/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-full backdrop-blur-xs shadow-sm flex items-center space-x-1">
-                      <i class="fa-solid fa-shield-halved text-[9px] mr-1"></i> Verified
-                    </span>
-                  ` : ''}
-                </div>
-
-                <div class="absolute bottom-3 left-3.5 right-3.5 text-white">
-                  <div class="flex items-center justify-between">
-                    <h3 class="font-black text-base drop-shadow-sm truncate">${g.full_name}</h3>
-                    <span class="bg-black/60 backdrop-blur-xs px-2 py-0.5 rounded-lg text-amber-400 font-black text-xs flex items-center space-x-1 shrink-0">
-                      <i class="fa-solid fa-star text-[10px]"></i>
-                      <span>${g.rating || '5.0'}</span>
-                      <span class="text-[10px] text-white/70 font-normal">(${g.review_count})</span>
-                    </span>
-                  </div>
-                  <p class="text-xs text-white/80 line-clamp-1 mt-0.5 font-medium">${g.headline}</p>
-                </div>
-              </div>
-
-              <!-- Body with specialties & languages -->
-              <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
-                <div class="space-y-2">
-                  <div class="flex items-center space-x-1.5 text-xs text-slate-500 dark:text-gray-400">
-                    <i class="fa-solid fa-language text-amber-500 text-xs"></i>
-                    <span class="font-medium truncate">${(g.languages || ['English']).join(' • ')}</span>
-                  </div>
-
-                  <div class="flex flex-wrap gap-1.5 pt-0.5">
-                    ${(g.specialties || []).slice(0, 3).map(s => `
-                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-gray-300 border border-slate-200 dark:border-slate-700/60">
-                        ${s}
-                      </span>
-                    `).join('')}
-                    ${(g.specialties || []).length > 3 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 text-slate-400">+${g.specialties.length - 3}</span>` : ''}
-                  </div>
-                </div>
-
-                <!-- Footer with Rate and View Button -->
-                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                  <div>
-                    <span class="text-[10px] text-slate-400 block font-semibold">Exclusivity Rate</span>
-                    <span class="text-sm font-black text-slate-900 dark:text-white">৳${g.daily_rate} <span class="text-[10px] font-normal text-slate-400">/ day</span></span>
-                  </div>
-                  <button onclick="showGuideModal('${g.id}')" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-amber-500 hover:text-black text-amber-600 dark:text-amber-400 font-extrabold text-xs rounded-xl transition border border-amber-500/30 shadow-xs flex items-center space-x-1.5">
-                    <span>Preview Profile</span>
-                    <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      } catch (err) {
-        feed.innerHTML = `<div class="col-span-full text-center py-10 text-xs text-rose-500 font-semibold">Error loading certified local guides.</div>`;
-      } finally {
-        hideSplashScreen();
-      }
-    }
-
-    async function loadHotels(city = '') {
-      const feed = document.getElementById('resultsFeed');
-      if (!feed) return;
-      feed.innerHTML = `
-        <div class="animate-pulse space-y-4">
-          <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl overflow-hidden shadow-sm">
-            <div class="h-44 bg-slate-200 dark:bg-slate-800"></div>
-            <div class="p-3.5 space-y-2.5">
-              <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded w-2/3"></div>
-              <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-1/2"></div>
-              <div class="flex gap-1.5 mt-2">
-                <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded w-16"></div>
-                <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded w-16"></div>
-              </div>
-            </div>
-          </div>
-        </div>`;
-      try {
-        const url = city ? `${API_BASE}/hotels?city=${encodeURIComponent(city)}` : `${API_BASE}/hotels`;
-        const res = await fetch(url);
-        const json = await res.json();
-        let hotels = json.data || [];
-
-        // Apply filters
-        if (filterMaxPrice) {
-          hotels = hotels.filter(h => parseFloat(h.min_price_per_night || 0) <= filterMaxPrice);
-        }
-        if (filterMinRating > 0) {
-          hotels = hotels.filter(h => parseFloat(h.star_rating || 0) >= filterMinRating || parseFloat(h.review_score || 0) >= filterMinRating);
-        }
-        if (filterAmenities && filterAmenities.length > 0) {
-          hotels = hotels.filter(h => {
-            const str = (h.amenities || []).join(' ').toLowerCase();
-            return filterAmenities.every(a => str.includes(a.toLowerCase()));
-          });
-        }
-        if (selectedSort === 'price_low') {
-          hotels.sort((a, b) => parseFloat(a.min_price_per_night || 0) - parseFloat(b.min_price_per_night || 0));
-        } else if (selectedSort === 'price_high') {
-          hotels.sort((a, b) => parseFloat(b.min_price_per_night || 0) - parseFloat(a.min_price_per_night || 0));
-        } else if (selectedSort === 'rating') {
-          hotels.sort((a, b) => parseFloat(b.star_rating || 0) - parseFloat(a.star_rating || 0));
-        }
-
-        currentHotels = hotels;
-        if (isMapView) {
-          if (!leafletMap) initLeafletMap();
-          renderMapMarkers(currentHotels, 'hotel');
-          setTimeout(() => resetMapBounds(), 150);
-        }
-
-        if (hotels.length === 0) {
-          feed.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">No hotels found matching criteria.</div>`;
-          return;
-        }
-
-        feed.innerHTML = hotels.map(h => {
-          return `
-          <div id="prop-card-${h.id}" class="property-card bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
-            <!-- Image Area Matching Left Image -->
-            <div onclick="openPropertyDetail('${h.id}', 'hotel')" class="relative h-44 cursor-pointer overflow-hidden group">
-              <img src="${h.cover_image_url}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.src='https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80'">
-              <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none"></div>
-              
-              <!-- Top-Left Badge: Instant Hotel Booking (Brand background, white bolt, white text) -->
-              <span class="absolute top-2.5 left-2.5 bg-brand text-white border border-white/20 text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-sm flex items-center space-x-1">
-                <i class="fa-solid fa-bolt text-white text-xs"></i>
-                <span class="text-white font-bold ml-1">Instant Hotel Booking</span>
-              </span>
-
-              <!-- Bottom-Right Badge: Price / night in dark pill -->
-              <span class="absolute bottom-2.5 right-2.5 bg-black/75 backdrop-blur-xs text-white px-2.5 py-1 rounded-lg shadow text-xs font-black">
-                ৳${Math.round(h.min_price_per_night || 100)} <span class="text-white/70 font-normal text-[10px]">/ night</span>
-              </span>
-            </div>
-
-            <!-- Body Details Matching Left Image -->
-            <div class="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
-              <div class="space-y-1.5">
-                <div class="flex justify-between items-start gap-2 cursor-pointer" onclick="openPropertyDetail('${h.id}', 'hotel')">
-                  <h4 class="font-extrabold text-sm text-slate-900 dark:text-white truncate flex-1">${h.name}</h4>
-                  <span class="text-xs font-bold text-amber-500 flex items-center shrink-0">
-                    <i class="fa-solid fa-star mr-1"></i> (${h.review_count || 0})
-                  </span>
-                </div>
-                <p class="text-[11px] text-slate-500 dark:text-gray-400 truncate">
-                  <i class="fa-solid fa-location-dot text-slate-400 mr-1.5"></i>${h.address}, ${h.city}
-                </p>
-
-                <!-- Amenity Chips (High-contrast light/dark badges) -->
-                <div class="flex gap-1.5 flex-wrap pt-1">
-                  ${(h.amenities || []).slice(0, 3).map(a => `<span class="text-[10px] bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-gray-200 border border-slate-200 dark:border-white/10 px-2 py-0.5 rounded font-medium">${a}</span>`).join('')}
-                </div>
-              </div>
-
-              <!-- Action Buttons Row Matching Left Image -->
-              <div class="flex items-center justify-between pt-2.5 border-t border-slate-100 dark:border-darkborder gap-2">
-                <button onclick="event.stopPropagation(); locateOnMap('${h.id}')" class="flex-1 py-2 px-3 border border-slate-300 dark:border-white/20 text-black dark:text-white hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5">
-                  <i class="fa-solid fa-location-crosshairs text-xs"></i>
-                  <span>Show on Map</span>
-                </button>
-                <button onclick="openPropertyDetail('${h.id}', 'hotel')" class="flex-1 py-2 px-3 bg-brand hover:bg-[#66093F] text-white border border-white/20 font-extrabold rounded-xl text-xs transition flex items-center justify-center space-x-1 shadow-sm">
-                  <span>View Rooms</span>
-                </button>
-              </div>
-            </div>
-          </div>
-          `;
-        }).join('');
-      } catch (e) {
-        console.error("loadHotels caught error:", e);
-        feed.innerHTML = `<div class="text-center text-xs text-red-500">Error loading hotels: ${e.message}</div>`;
-      } finally {
-        hideSplashScreen();
-      }
-    }
-
-    async function loadResorts(destination = '') {
-      const feed = document.getElementById('resultsFeed');
-      if (!feed) return;
-      feed.innerHTML = `
-        <div class="animate-pulse space-y-4">
-          <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl overflow-hidden shadow-sm">
-            <div class="h-44 bg-slate-200 dark:bg-slate-800"></div>
-            <div class="p-3.5 space-y-3">
-              <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded w-3/4"></div>
-              <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-full"></div>
-            </div>
-          </div>
-        </div>`;
-      try {
-        const url = destination ? `${API_BASE}/resorts?destination=${encodeURIComponent(destination)}` : `${API_BASE}/resorts`;
-        const res = await fetch(url);
-        const json = await res.json();
-        let resorts = json.data || [];
-
-        if (filterMaxPrice) {
-          resorts = resorts.filter(r => parseFloat(r.starting_price_per_night || 0) <= filterMaxPrice);
-        }
-        if (filterMinRating > 0) {
-          resorts = resorts.filter(r => parseFloat(r.review_score || 0) >= filterMinRating);
-        }
-        if (filterAmenities && filterAmenities.length > 0) {
-          resorts = resorts.filter(r => {
-            const str = (r.amenities || []).join(' ').toLowerCase();
-            return filterAmenities.every(a => str.includes(a.toLowerCase()));
-          });
-        }
-        if (selectedSort === 'price_low') {
-          resorts.sort((a, b) => parseFloat(a.starting_price_per_night || 0) - parseFloat(b.starting_price_per_night || 0));
-        } else if (selectedSort === 'price_high') {
-          resorts.sort((a, b) => parseFloat(b.starting_price_per_night || 0) - parseFloat(a.starting_price_per_night || 0));
-        } else if (selectedSort === 'rating') {
-          resorts.sort((a, b) => parseFloat(b.review_score || 0) - parseFloat(a.review_score || 0));
-        }
-
-        currentResorts = resorts;
-        if (isMapView) {
-          if (!leafletMap) initLeafletMap();
-          renderMapMarkers(currentResorts, 'resort');
-          setTimeout(() => resetMapBounds(), 150);
-        }
-
-        if (resorts.length === 0) {
-          feed.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">No resorts found matching criteria.</div>`;
-          return;
-        }
-
-        feed.innerHTML = resorts.map(r => {
-          return `
-          <div id="prop-card-${r.id}" class="property-card bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
-            <div onclick="openPropertyDetail('${r.id}', 'resort')" class="relative h-44 cursor-pointer overflow-hidden group">
-              <img src="${r.cover_image_url}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.src='https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1200&q=80'">
-              <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-black/30 pointer-events-none"></div>
-              
-              <span class="absolute top-2.5 left-2.5 bg-brand text-white border border-white/20 text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-sm flex items-center space-x-1">
-                <i class="fa-solid fa-umbrella-beach text-white text-xs"></i>
-                <span class="text-white font-bold ml-1">Instant Resort Booking</span>
-              </span>
-
-              <span class="absolute bottom-2.5 right-2.5 bg-black/75 backdrop-blur-xs text-white px-2.5 py-1 rounded-lg shadow text-xs font-black">
-                From ৳${Math.round(r.starting_price_per_night || 280)} <span class="text-white/70 font-normal text-[10px]">/ night</span>
-              </span>
-            </div>
-
-            <div class="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
-              <div class="space-y-1.5">
-                <div onclick="openPropertyDetail('${r.id}', 'resort')" class="cursor-pointer">
-                  <div class="flex justify-between items-start gap-2">
-                    <h4 class="font-extrabold text-sm text-slate-900 dark:text-white truncate flex-1">${r.name}</h4>
-                    <span class="text-xs font-bold text-amber-500 flex items-center shrink-0">
-                      <i class="fa-solid fa-star mr-1"></i> ★ (${r.review_score})
-                    </span>
-                  </div>
-                  <p class="text-[11px] text-slate-500 dark:text-gray-400 mt-0.5 truncate">
-                    <i class="fa-solid fa-location-dot text-slate-400 mr-1"></i>${r.city}, ${r.country}
-                  </p>
-                </div>
-                <!-- Amenity Chips (High-contrast light/dark badges) -->
-                <div class="flex gap-1.5 flex-wrap pt-1">
-                  ${(r.amenities || []).slice(0, 3).map(a => `<span class="text-[10px] bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-gray-200 border border-slate-200 dark:border-white/10 px-2 py-0.5 rounded font-medium">${a}</span>`).join('')}
-                </div>
-              </div>
-
-              <div class="flex items-center justify-between pt-2.5 border-t border-slate-100 dark:border-darkborder gap-2">
-                <button onclick="event.stopPropagation(); locateOnMap('${r.id}')" class="flex-1 py-2 px-3 border border-slate-300 dark:border-white/20 text-black dark:text-white hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5">
-                  <i class="fa-solid fa-location-crosshairs text-xs"></i>
-                  <span>Show on Map</span>
-                </button>
-                <button onclick="openPropertyDetail('${r.id}', 'resort')" class="flex-1 py-2 px-3 bg-brand hover:bg-[#66093F] text-white border border-white/20 font-extrabold rounded-xl text-xs transition flex items-center justify-center space-x-1 shadow-sm">
-                  <span>View Rooms</span>
-                </button>
-              </div>
-            </div>
-          </div>
-          `;
-        }).join('');
-      } catch (e) {
-        feed.innerHTML = `<div class="text-center text-xs text-red-500">Error loading resorts</div>`;
-      } finally {
-        hideSplashScreen();
-      }
-    }
-
-    async function showGuideModal(guideId) {
-      try {
-        const res = await fetch(`${API_BASE}/guides/${guideId}`);
-        const json = await res.json();
-        const g = json.data;
-        activeGuideModal = g;
-
-        document.getElementById('guideModalPhoto').src = g.profile_photo_url;
-        document.getElementById('guideModalName').innerText = g.full_name;
-        document.getElementById('guideModalHeadline').innerText = g.headline;
-        document.getElementById('guideModalRating').innerText = `★ ${g.rating} (${g.review_count} reviews)`;
-        document.getElementById('guideModalExp').innerText = `${g.years_of_experience} Years`;
-        document.getElementById('guideModalRate').innerText = `৳${g.daily_rate}/day`;
-        document.getElementById('guideModalLangs').innerText = g.languages.join(', ');
-        document.getElementById('guideModalBio').innerText = g.bio;
-        document.getElementById('guideModalSpecs').innerHTML = g.specialties.map(s => `<span class="bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full">${s}</span>`).join('');
-
-        document.getElementById('guideBundleBtnText').innerText = "Local Tour Guides Coming Soon — Join VIP Waitlist";
-        document.getElementById('guideBundleBtn').className = "w-full bg-slate-100 dark:bg-slate-800 border border-amber-500/40 hover:bg-amber-500 hover:text-black text-amber-600 dark:text-amber-400 font-bold py-3 rounded-xl shadow-xs text-xs transition flex items-center justify-center space-x-2";
-
-        document.getElementById('guideModal').classList.remove('hidden');
-      } catch (e) {
-        alert("Error loading guide profile");
-      }
-    }
-
-    function toggleBundleCurrentGuide() {
-      handleGuideWaitlist();
-    }
-
-    function handleGuideWaitlist() {
-      const email = prompt("Enter your email address to receive early-access notification when Local Tour Guides launch in Production v1.1:", "traveler@example.com");
-      if (email && email.trim()) {
-        showToast("🎉 You're on the VIP Waitlist! We'll notify you as soon as Local Tour Guides launch.");
-      }
-    }
-
-    function closeGuideModal() {
-      document.getElementById('guideModal').classList.add('hidden');
-    }
-
-    async function openPropertyDetail(propId, type = 'resort') {
-      try {
-        const endpoint = type === 'hotel' ? `${API_BASE}/hotels/${propId}` : `${API_BASE}/resorts/${propId}`;
-        const res = await fetch(endpoint);
-        const json = await res.json();
-        const prop = json.data;
-        if (!prop) throw new Error("Property not found");
-
-        activeProperty = prop;
-        activeDetailProperty = prop;
-
-        // Collect all images for destination photo gallery (cover image + gallery images)
-        activeDetailPhotos = [prop.cover_image_url];
-        if (Array.isArray(prop.gallery_images)) {
-          prop.gallery_images.forEach(img => {
-            if (img && !activeDetailPhotos.includes(img)) activeDetailPhotos.push(img);
-          });
-        }
-        activeDetailPhotoIndex = 0;
-
-        // Select first room type by default if not set
-        if (prop.room_types && prop.room_types.length > 0) {
-          activeRoom = prop.room_types[0];
-        } else {
-          activeRoom = null;
-        }
-
-        // On production launch branch, guide bundling is deferred to Phase 2
-        selectedGuide = null;
-
-        // Header info
-        const isResort = (prop.property_type === 'RESORT' || type === 'resort');
-        const badgeEl = document.getElementById('detailBadge');
-        if (badgeEl) {
-          badgeEl.innerText = isResort ? 'Resort Sanctuary' : 'Instant City Hotel';
-          badgeEl.className = isResort
-            ? 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-md bg-brand text-white border border-white/20 uppercase tracking-wider shrink-0'
-            : 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-md bg-slate-900 dark:bg-slate-800 text-brand border border-brand/40 uppercase tracking-wider shrink-0';
-        }
-        document.getElementById('detailTitle').innerText = prop.name;
-        document.getElementById('detailRatingVal').innerText = prop.star_rating || '4.8';
-        document.getElementById('detailReviewsCount').innerText = `${prop.review_count || 120} verified guest reviews`;
-        document.getElementById('detailAddress').querySelector('span').innerText = `${prop.address}, ${prop.city}, ${prop.country || ''}`;
-
-        // Description & Tagline
-        const taglineEl = document.getElementById('detailTagline');
-        if (prop.tagline) {
-          taglineEl.innerText = `"${prop.tagline}"`;
-          taglineEl.classList.remove('hidden');
-        } else {
-          taglineEl.classList.add('hidden');
-        }
-        document.getElementById('detailDescription').innerText = prop.description || '';
-
-        // Times & policy
-        document.getElementById('detailCheckIn').innerText = prop.check_in_time ? prop.check_in_time.slice(0, 5) : '3:00 PM';
-        document.getElementById('detailCheckOut').innerText = prop.check_out_time ? prop.check_out_time.slice(0, 5) : '11:00 AM';
-        document.getElementById('detailPolicy').innerText = prop.cancellation_policy || 'Free cancellation up to 48 hours';
-
-        // Amenities
-        const amList = document.getElementById('detailAmenitiesList');
-        amList.innerHTML = (prop.amenities || []).map(a => `
-          <span class="text-xs bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-gray-300 px-3 py-1 rounded-xl font-semibold border border-slate-200 dark:border-slate-700 flex items-center space-x-1.5">
-            <i class="fa-solid fa-check text-brand text-[10px]"></i>
-            <span>${a}</span>
-          </span>
-        `).join('');
-
-        // Render Hero Image & Thumbnails
-        renderGalleryHero();
-        renderGalleryThumbnails();
-
-        // Render Available Rooms
-        renderDetailRoomsList();
-
-        // Guides section decoupled from property details
-        const guideSec = document.getElementById('detailGuideSection');
-        if (guideSec) {
-          guideSec.classList.add('hidden');
-          guideSec.innerHTML = '';
-        }
-
-        // Update Bottom Sticky Bar
-        updateDetailStickyBar();
-
-        // Show Modal
-        document.getElementById('propertyDetailModal').classList.remove('hidden');
-      } catch (e) {
-        console.error("Error opening property detail:", e);
-        showToast("Unable to load destination details.");
-      }
-    }
-
-    function closePropertyDetailModal() {
-      document.getElementById('propertyDetailModal').classList.add('hidden');
-    }
-
-    function renderGalleryHero() {
-      const hero = document.getElementById('detailHeroImage');
-      const counter = document.getElementById('detailPhotoCounter');
-      const extraPill = document.getElementById('detailExtraImagesCount');
-      if (!hero || activeDetailPhotos.length === 0) return;
-
-      hero.src = activeDetailPhotos[activeDetailPhotoIndex];
-      if (counter) counter.innerText = `Photo ${activeDetailPhotoIndex + 1} of ${activeDetailPhotos.length}`;
-      if (extraPill) {
-        const extraCount = Math.max(0, activeDetailPhotos.length - 1);
-        extraPill.innerText = `${extraCount} Extra Image${extraCount !== 1 ? 's' : ''} Provided`;
-      }
-    }
-
-    function renderGalleryThumbnails() {
-      const row = document.getElementById('detailThumbnailsRow');
-      if (!row) return;
-
-      row.innerHTML = activeDetailPhotos.map((url, idx) => {
-        const isSelected = idx === activeDetailPhotoIndex;
-        return `
-          <div onclick="setGalleryHeroImage(${idx})" class="w-16 h-12 sm:w-20 sm:h-14 rounded-xl overflow-hidden shrink-0 cursor-pointer border-2 transition ${isSelected ? 'border-brand ring-2 ring-brand/40 scale-105' : 'border-transparent opacity-70 hover:opacity-100'}">
-            <img src="${url}" class="w-full h-full object-cover">
-          </div>
-        `;
-      }).join('');
-    }
-
-    function setGalleryHeroImage(idx) {
-      if (idx < 0 || idx >= activeDetailPhotos.length) return;
-      activeDetailPhotoIndex = idx;
-      renderGalleryHero();
-      renderGalleryThumbnails();
-    }
-
-    function prevGalleryImage() {
-      if (activeDetailPhotos.length <= 1) return;
-      activeDetailPhotoIndex = (activeDetailPhotoIndex - 1 + activeDetailPhotos.length) % activeDetailPhotos.length;
-      renderGalleryHero();
-      renderGalleryThumbnails();
-    }
-
-    function nextGalleryImage() {
-      if (activeDetailPhotos.length <= 1) return;
-      activeDetailPhotoIndex = (activeDetailPhotoIndex + 1) % activeDetailPhotos.length;
-      renderGalleryHero();
-      renderGalleryThumbnails();
-    }
-
-    function renderDetailRoomsList() {
-      const list = document.getElementById('detailRoomsList');
-      const badge = document.getElementById('detailRoomsCountBadge');
-      if (!list || !activeDetailProperty) return;
-
-      const rooms = activeDetailProperty.room_types || [];
-      if (badge) badge.innerText = `${rooms.length} Room Option${rooms.length !== 1 ? 's' : ''}`;
-
-      if (rooms.length === 0) {
-        list.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">No active room types found for this destination.</div>`;
-        return;
-      }
-
-      const { nights } = formatItineraryLabel(itineraryCheckIn, itineraryCheckOut);
-
-      list.innerHTML = rooms.map(r => {
-        const isSelected = activeRoom && activeRoom.id === r.id;
-        const roomPhotos = (r.images && r.images.length > 0) ? r.images : [activeDetailProperty.cover_image_url];
-        const primaryRoomPhoto = roomPhotos[0];
-        const nightlyRate = parseFloat(r.current_price_per_night || r.base_price_per_night || 0);
-        const estTotal = (nightlyRate * nights).toFixed(2);
-
-        return `
-          <div id="room-card-${r.id}" onclick="selectRoomFromList('${r.id}')" class="bg-slate-50/70 dark:bg-slate-800/60 border-2 ${isSelected ? 'border-brand ring-2 ring-brand/20 bg-white dark:bg-slate-800' : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'} rounded-2xl p-3.5 sm:p-4 transition flex flex-col sm:flex-row gap-4 cursor-pointer">
-            <!-- Room Image & Photo Gallery Trigger -->
-            <div class="sm:w-52 h-36 rounded-xl overflow-hidden relative group shrink-0 bg-slate-900" onclick="event.stopPropagation(); openRoomGallery('${r.id}')">
-              <img src="${primaryRoomPhoto}" alt="${r.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-              <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20 pointer-events-none"></div>
-              
-              <!-- Photo badge -->
-              <span class="absolute bottom-2 right-2 bg-black/75 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center space-x-1 shadow">
-                <i class="fa-solid fa-camera"></i>
-                <span>${roomPhotos.length} Photo${roomPhotos.length !== 1 ? 's' : ''}</span>
-              </span>
-
-              <span class="absolute top-2 left-2 bg-black/60 text-brand text-[9px] font-extrabold px-1.5 py-0.5 rounded backdrop-blur-xs flex items-center space-x-1">
-                <i class="fa-solid fa-expand"></i>
-                <span>View Photos</span>
-              </span>
-            </div>
-
-            <!-- Room Info & Specifications -->
-            <div class="flex-1 flex flex-col justify-between space-y-2">
-              <div>
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <h5 class="font-extrabold text-sm text-slate-900 dark:text-white">${r.name}</h5>
-                    <div class="flex items-center space-x-2.5 text-xs text-slate-500 dark:text-gray-400 mt-0.5">
-                      <span><i class="fa-solid fa-bed text-slate-400 mr-1"></i>${r.bed_configuration}</span>
-                      <span>•</span>
-                      <span><i class="fa-solid fa-user-group text-slate-400 mr-1"></i>Max ${r.max_occupancy} Guests</span>
-                      ${r.available_rooms !== null && r.available_rooms !== undefined ? `
-                        <span>•</span>
-                        <span class="text-emerald-600 dark:text-emerald-400 font-bold">${r.available_rooms} Available</span>
-                      ` : ''}
-                    </div>
-                  </div>
-                  <div class="text-right shrink-0">
-                    <span class="text-sm font-extrabold text-brand leading-none">৳${nightlyRate.toFixed(0)} / nt</span>
-                    <span class="text-[10px] text-slate-400 block mt-0.5">Est. ৳${estTotal} (${nights} nts)</span>
-                  </div>
-                </div>
-
-                <p class="text-xs text-slate-600 dark:text-gray-300 mt-2 leading-relaxed line-clamp-2">${r.description || ''}</p>
-              </div>
-
-              <!-- Amenities & Selection Button -->
-              <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-700/60">
-                <div class="flex gap-1.5 flex-wrap">
-                  ${(r.amenities || []).slice(0, 4).map(a => `
-                    <span class="text-[10px] bg-white dark:bg-slate-700 text-slate-600 dark:text-gray-300 px-2 py-0.5 rounded font-medium border border-slate-200/60 dark:border-slate-600">${a}</span>
-                  `).join('')}
-                </div>
-
-                <div class="flex items-center space-x-2 shrink-0">
-                  <button onclick="event.stopPropagation(); selectRoomFromList('${r.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 ${isSelected ? 'bg-brand text-white border border-white/20 font-extrabold' : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-gray-200 border border-slate-200 dark:border-slate-600 hover:border-brand'}">
-                    <i class="fa-solid ${isSelected ? 'fa-circle-check text-white' : 'fa-circle text-slate-300'} text-xs"></i>
-                    <span>${isSelected ? 'Selected' : 'Select Room'}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function selectRoomFromList(roomId) {
-      if (!activeDetailProperty || !activeDetailProperty.room_types) return;
-      const found = activeDetailProperty.room_types.find(r => r.id === roomId);
-      if (found) {
-        activeRoom = found;
-        renderDetailRoomsList();
-        updateDetailStickyBar();
-      }
-    }
-
-    function updateDetailStickyBar() {
-      if (!activeRoom || !activeDetailProperty) return;
-      const { nights, label } = formatItineraryLabel(itineraryCheckIn, itineraryCheckOut);
-      const nightlyRate = parseFloat(activeRoom.current_price_per_night || activeRoom.base_price_per_night || 0);
-      let total = nightlyRate * nights;
-
-      if (selectedGuide) {
-        total += parseFloat(selectedGuide.daily_rate || 0) * nights;
-      }
-
-      document.getElementById('detailSelectedRoomName').innerText = activeRoom.name;
-      document.getElementById('detailSelectedRoomRate').innerText = `৳${nightlyRate.toFixed(0)} / nt`;
-      document.getElementById('detailSelectedStaySummary').innerText = `${label}${selectedGuide ? ` • + Guide (${selectedGuide.full_name})` : ''}`;
-      document.getElementById('detailTotalEstimate').innerText = `৳${total.toFixed(2)}`;
-    }
-
-    function proceedToCheckoutFromDetail() {
-      if (!activeRoom) {
-        showToast("Please select a room type first.");
-        return;
-      }
-      closePropertyDetailModal();
-      openCheckout();
-    }
-
-    function locateFromDetail() {
-      if (!activeDetailProperty) return;
-      const id = activeDetailProperty.id;
-      closePropertyDetailModal();
-      locateOnMap(id);
-    }
-
-    function toggleGuideFromDetail(guideId) {
-      handleGuideWaitlist();
-    }
-
-    // --- FULLSCREEN LIGHTBOX VIEWER ---
-    function openLightbox(photos, startIndex = 0, caption = '') {
-      if (!photos || photos.length === 0) return;
-      lightboxPhotos = photos;
-      lightboxIndex = Math.max(0, Math.min(startIndex, photos.length - 1));
-
-      document.getElementById('lightboxCaption').innerText = caption;
-      updateLightboxView();
-      document.getElementById('lightboxModal').classList.remove('hidden');
-
-      window.addEventListener('keydown', handleLightboxKeydown);
-    }
-
-    function openLightboxFromDetail() {
-      if (!activeDetailPhotos || activeDetailPhotos.length === 0) return;
-      openLightbox(activeDetailPhotos, activeDetailPhotoIndex, `${activeDetailProperty.name} - Photo Gallery`);
-    }
-
-    function openRoomGallery(roomId) {
-      if (!activeDetailProperty || !activeDetailProperty.room_types) return;
-      const room = activeDetailProperty.room_types.find(r => r.id === roomId);
-      if (!room) return;
-
-      const photos = (room.images && room.images.length > 0) ? room.images : [activeDetailProperty.cover_image_url];
-      openLightbox(photos, 0, `${activeDetailProperty.name} • ${room.name}`);
-    }
-
-    function closeLightbox() {
-      document.getElementById('lightboxModal').classList.add('hidden');
-      window.removeEventListener('keydown', handleLightboxKeydown);
-    }
-
-    function updateLightboxView() {
-      const img = document.getElementById('lightboxImage');
-      const counter = document.getElementById('lightboxCounter');
-      const thumbs = document.getElementById('lightboxThumbnails');
-
-      if (img) img.src = lightboxPhotos[lightboxIndex];
-      if (counter) counter.innerText = `${lightboxIndex + 1} / ${lightboxPhotos.length}`;
-
-      if (thumbs) {
-        thumbs.innerHTML = lightboxPhotos.map((url, idx) => `
-          <div onclick="setLightboxIndex(${idx})" class="w-12 h-10 rounded-lg overflow-hidden shrink-0 cursor-pointer border-2 transition ${idx === lightboxIndex ? 'border-brand scale-105' : 'border-transparent opacity-60 hover:opacity-100'}">
-            <img src="${url}" class="w-full h-full object-cover">
-          </div>
-        `).join('');
-      }
-    }
-
-    function setLightboxIndex(idx) {
-      if (idx < 0 || idx >= lightboxPhotos.length) return;
-      lightboxIndex = idx;
-      updateLightboxView();
-    }
-
-    function prevLightboxImage() {
-      if (lightboxPhotos.length <= 1) return;
-      lightboxIndex = (lightboxIndex - 1 + lightboxPhotos.length) % lightboxPhotos.length;
-      updateLightboxView();
-    }
-
-    function nextLightboxImage() {
-      if (lightboxPhotos.length <= 1) return;
-      lightboxIndex = (lightboxIndex + 1) % lightboxPhotos.length;
-      updateLightboxView();
-    }
-
-    function handleLightboxKeydown(e) {
-      if (e.key === 'ArrowLeft') prevLightboxImage();
-      else if (e.key === 'ArrowRight') nextLightboxImage();
-      else if (e.key === 'Escape') closeLightbox();
-    }
-
-    async function openResortDetail(resortId) {
-      await openPropertyDetail(resortId, 'resort');
-    }
-
-    async function openHotelDetail(hotelId) {
-      await openPropertyDetail(hotelId, 'hotel');
-    }
-
-    async function openCheckout() {
-      const checkInStr = itineraryCheckIn.toISOString().split('T')[0];
-      const checkOutStr = itineraryCheckOut.toISOString().split('T')[0];
-
-      // Get Quote
-      const quoteBody = {
-        property_id: activeProperty.id,
-        check_in_date: checkInStr,
-        check_out_date: checkOutStr,
-        room_items: [{ room_type_id: activeRoom.id, rooms_count: 1 }],
-        guide_bundle: selectedGuide ? {
-          guide_id: selectedGuide.id,
-          service_date: checkInStr,
-          duration_days: 1
-        } : null
-      };
-
-      try {
-        const quoteRes = await fetch(`${API_BASE}/bookings/quote`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(quoteBody)
-        });
-        const quoteJson = await quoteRes.json();
-        const q = quoteJson.data;
-
-        document.getElementById('checkoutSummary').innerHTML = `
-          <div class="bg-slate-50 dark:bg-darkcard p-3.5 rounded-xl border border-slate-200 dark:border-darkborder flex items-center space-x-3">
-            <img src="${activeProperty.cover_image_url}" class="w-14 h-14 rounded-lg object-cover">
-            <div>
-              <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded ${activeProperty.property_type === 'RESORT' ? 'bg-brand/20 text-brand' : 'bg-brand/10 text-brand'}">${activeProperty.property_type}</span>
-              <h4 class="font-bold text-xs text-slate-900 dark:text-white mt-1">${activeProperty.name}</h4>
-              <p class="text-[10px] text-slate-500 dark:text-gray-400">${activeRoom.name} • ${q.total_nights} Nights (${checkInStr} to ${checkOutStr}) • ${(itineraryAdults || 2) + (itineraryChildren || 0)} Guests</p>
-            </div>
-          </div>
-
-          ${selectedGuide ? `
-            <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl flex items-center space-x-3">
-              <img src="${selectedGuide.profile_photo_url}" class="w-10 h-10 rounded-full object-cover">
-              <div class="flex-1">
-                <div class="flex items-center space-x-1"><strong class="text-xs text-slate-900 dark:text-white">${selectedGuide.full_name}</strong><span class="text-[9px] text-brand font-bold bg-brand/20 px-1 rounded">BUNDLED</span></div>
-                <p class="text-[10px] text-slate-500 dark:text-gray-400">Curated Local Expedition (৳${selectedGuide.daily_rate})</p>
-              </div>
-            </div>
-          ` : ''}
-
-          <div class="bg-slate-50 dark:bg-darkcard p-3 rounded-xl border border-slate-200 dark:border-darkborder space-y-1.5 text-xs">
-            <div class="flex justify-between text-slate-600 dark:text-gray-400"><span>Room (${q.total_nights} nts)</span><span>৳${q.room_subtotal}</span></div>
-            ${selectedGuide ? `<div class="flex justify-between text-brand font-bold"><span>Bundled Guide Fee</span><span>+৳${q.guide_subtotal}</span></div>` : ''}
-            <div class="flex justify-between text-slate-600 dark:text-gray-400"><span>Platform Service Fee (${q.platform_fee_percentage || 5}%)</span><span>৳${q.platform_fee}</span></div>
-            <div class="flex justify-between text-slate-600 dark:text-gray-400"><span>Lodging Tax (${q.tax_rate_percentage || 8.5}%)</span><span>৳${q.tax_amount}</span></div>
-            <div class="border-t border-slate-200 dark:border-darkborder pt-1.5 flex justify-between font-black text-sm text-slate-900 dark:text-white"><span>Total</span><span>৳${q.total_amount} ${q.currency || 'BDT'}</span></div>
-          </div>
-        `;
-
-        document.getElementById('payBtnText').innerText = `Confirm & Pay ৳${q.total_amount}`;
-        document.getElementById('checkoutModal').classList.remove('hidden');
-      } catch (e) {
-        alert("Quote calculation failed");
-      }
-    }
-
-    async function submitBooking() {
-      const checkInStr = itineraryCheckIn.toISOString().split('T')[0];
-      const checkOutStr = itineraryCheckOut.toISOString().split('T')[0];
-      const totalGuests = (itineraryAdults || 2) + (itineraryChildren || 0);
-
-      const reqBody = {
-        property_id: activeProperty.id,
-        check_in_date: checkInStr,
-        check_out_date: checkOutStr,
-        guest_count: totalGuests,
-        room_items: [{ room_type_id: activeRoom.id, rooms_count: 1 }],
-        guide_bundle: selectedGuide ? {
-          guide_id: selectedGuide.id,
-          service_date: checkInStr,
-          duration_days: 1
-        } : null
-      };
-
-      if (selectedPaymentMethod === 'card') {
-        const cardNum = document.getElementById('checkoutCardNumber')?.value?.replace(/\s+/g, '');
-        if (!cardNum || cardNum.length < 12) {
-          showToast("Please enter a valid card number.");
-          return;
-        }
-      }
-
-      const payBtn = document.getElementById('payBtn');
-      const originalPayHtml = payBtn.innerHTML;
-      payBtn.disabled = true;
-      payBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-sm"></i><span>Processing Guaranteed Allocation Lock...</span>`;
-
-      try {
-        const res = await fetch(`${API_BASE}/bookings`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${window.userToken}`
-          },
-          body: JSON.stringify(reqBody)
-        });
-        const json = await res.json();
-        if (res.status === 201) {
-          const booking = json.data;
-          document.getElementById('successResCode').innerText = booking.reservation_code;
-          document.getElementById('successPropName').innerText = booking.property_name;
-          if (booking.guide_item) {
-            document.getElementById('successGuideRow').classList.remove('hidden');
-            document.getElementById('successGuideName').innerText = booking.guide_item.guide_name;
-          } else {
-            document.getElementById('successGuideRow').classList.add('hidden');
-          }
-          closeCheckoutModal();
-          document.getElementById('successModal').classList.remove('hidden');
-        } else {
-          alert(`Booking Error: ${json.detail}`);
-        }
-      } catch (e) {
-        alert("Booking execution failed");
-      } finally {
-        if (payBtn) {
-          payBtn.disabled = false;
-          payBtn.innerHTML = originalPayHtml;
-        }
-      }
-    }
-
-    function closeCheckoutModal() {
-      document.getElementById('checkoutModal').classList.add('hidden');
-    }
-
-    function dismissSuccess() {
-      document.getElementById('successModal').classList.add('hidden');
-    }
-
-
-    function toggleTheme() {
-      const htmlEl = document.documentElement;
-      htmlEl.classList.add('theme-transitioning');
-      const icon = document.getElementById('themeIcon');
-      const isDark = htmlEl.classList.toggle('dark');
-      localStorage.setItem('plane_theme', isDark ? 'dark' : 'light');
-      if (icon) {
-        if (isDark) {
-          icon.classList.remove('fa-moon');
-          icon.classList.add('fa-sun');
-        } else {
-          icon.classList.remove('fa-sun');
-          icon.classList.add('fa-moon');
-        }
-      }
-      window.getComputedStyle(htmlEl).opacity;
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          htmlEl.classList.remove('theme-transitioning');
-        });
-      });
-    }
-
-    // Sync icon on load
-    document.addEventListener('DOMContentLoaded', () => {
-      const icon = document.getElementById('themeIcon');
-      if (icon) {
-        if (document.documentElement.classList.contains('dark')) {
-          icon.classList.remove('fa-moon');
-          icon.classList.add('fa-sun');
-        } else {
-          icon.classList.remove('fa-sun');
-          icon.classList.add('fa-moon');
-        }
-      }
-    });
-
-    function navTo(tab) {
-      const exploreBtn = document.getElementById('nav-explore');
-      const tripsBtn = document.getElementById('nav-trips');
-      const profileBtn = document.getElementById('nav-profile');
-      const desktopTripsBtn = document.getElementById('desktopTripsBtn');
-      const explorerSection = document.getElementById('explorerSection');
-      const myTripsSection = document.getElementById('myTripsSection');
-
-      const activeNav = "flex flex-col items-center justify-center space-y-1 text-black dark:text-white font-extrabold transition flex-1";
-      const inactiveNav = "flex flex-col items-center justify-center space-y-1 text-slate-400 hover:text-black dark:hover:text-white font-medium transition flex-1";
-
-      if (tab === 'explore') {
-        if (exploreBtn) exploreBtn.className = activeNav;
-        if (tripsBtn) tripsBtn.className = inactiveNav;
-        if (profileBtn) profileBtn.className = inactiveNav;
-        if (desktopTripsBtn) {
-          desktopTripsBtn.classList.remove('border-slate-800', 'dark:border-white', 'text-black', 'dark:text-white', 'bg-slate-200', 'dark:bg-white/20');
-        }
-        if (explorerSection) explorerSection.classList.remove('hidden');
-        if (myTripsSection) myTripsSection.classList.add('hidden');
-      } else if (tab === 'trips') {
-        if (exploreBtn) exploreBtn.className = inactiveNav;
-        if (tripsBtn) tripsBtn.className = activeNav;
-        if (profileBtn) profileBtn.className = inactiveNav;
-        if (desktopTripsBtn) {
-          desktopTripsBtn.classList.add('border-slate-800', 'dark:border-white', 'text-black', 'dark:text-white', 'bg-slate-200', 'dark:bg-white/20');
-        }
-        if (explorerSection) explorerSection.classList.add('hidden');
-        if (myTripsSection) myTripsSection.classList.remove('hidden');
-        loadMyReservations();
-      } else if (tab === 'profile') {
-        openAuthModal();
-      }
-    }
-
-    async function toggleMyTrips() {
-      navTo('trips');
-    }
-
-    function restoreExploreFeed() {
-      navTo('explore');
-    }
-
-    async function loadMyReservations() {
-      const container = document.getElementById('tripsListContainer');
-      if (!container) return;
-      if (!window.userToken) {
-        await loginBeta();
-      }
-      container.innerHTML = `<div class="flex justify-center py-12"><i class="fa-solid fa-circle-notch fa-spin text-brand text-2xl"></i></div>`;
-
-      try {
-        const res = await fetch(`${API_BASE}/bookings/my-reservations`, {
-          headers: { 'Authorization': `Bearer ${window.userToken}` }
-        });
-        const json = await res.json();
-        const trips = json.data || [];
-
-        if (trips.length === 0) {
-          container.innerHTML = `
-            <div class="flex flex-col items-center justify-center text-center space-y-3 pt-8 animate-slide-up">
-              <div class="w-14 h-14 bg-slate-100 dark:bg-darkcard rounded-full flex items-center justify-center text-slate-400 text-xl shadow-inner">
-                <i class="fa-solid fa-suitcase-rolling"></i>
-              </div>
-              <div>
-                <h4 class="font-extrabold text-sm text-slate-900 dark:text-white">No active trips</h4>
-                <p class="text-[11px] text-slate-500 dark:text-gray-400 mt-1 max-w-[200px] mx-auto">Book your first sanctuary resort or city hotel stay.</p>
-              </div>
-              <button onclick="restoreExploreFeed()" class="bg-brand text-white border border-white/20 font-bold text-xs py-2 px-5 rounded-xl shadow hover:bg-[#66093F] hover:scale-105 transition">Explore Now</button>
-            </div>
-          `;
-          return;
-        }
-
-        const reviewedMap = JSON.parse(localStorage.getItem('plane_reviewed_trips') || '{}');
-        currentTripsById = {};
-        trips.forEach(t => { currentTripsById[t.id] = t; });
-
-        container.innerHTML = trips.map(t => {
-          const isConfirmed = t.status === 'CONFIRMED';
-          const isResort = (t.booking_type || '').includes('RESORT');
-          const hasReviewed = !!reviewedMap[t.id];
-          const reviewRating = reviewedMap[t.id];
-          return `
-            <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-3.5 space-y-2.5 shadow-sm text-xs">
-              <div class="flex items-center justify-between">
-                <span class="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded ${isResort ? 'bg-teal-500/10 text-teal-600 dark:text-teal-400' : 'bg-blue-500/10 text-blue-600 dark:text-blue-400'}">${isResort ? 'Resort Stay' : 'City Hotel'}</span>
-                <span class="text-[9px] font-black uppercase px-2 py-0.5 rounded ${isConfirmed ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">${t.status}</span>
-              </div>
-              <div>
-                <h4 class="font-black text-sm text-slate-900 dark:text-white">${t.property_name}</h4>
-                <p class="text-[11px] text-slate-500 dark:text-gray-400 mt-0.5">
-                  <i class="fa-regular fa-calendar text-brand mr-1"></i>${t.check_in_date} → ${t.check_out_date} (${t.total_nights} nights) • ${t.guest_count || 2} Guests
-                </p>
-              </div>
-
-              ${t.guide_item ? `
-                <div class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-2 flex items-center space-x-2">
-                  <img src="${t.guide_item.guide_photo_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300'}" class="w-8 h-8 rounded-full object-cover">
-                  <div class="flex-1 min-w-0">
-                    <p class="text-[10px] font-black text-slate-900 dark:text-white truncate">Bundled Guide: ${t.guide_item.guide_name}</p>
-                    <p class="text-[9px] text-amber-600 dark:text-amber-400 font-semibold">Exclusivity Confirmed for ${t.guide_item.service_date}</p>
-                  </div>
-                </div>
-              ` : ''}
-
-              <div class="flex items-center justify-between pt-1 border-t border-slate-200 dark:border-darkborder text-[11px]">
-                <div class="space-y-0.5">
-                  <span class="text-[9px] text-slate-400 font-semibold">Booking Reference</span>
-                  <p class="font-mono font-bold text-slate-800 dark:text-gray-200">${t.reservation_code}</p>
-                </div>
-                <div class="text-right">
-                  <span class="text-[9px] text-slate-400 font-semibold">Total Paid</span>
-                  <p class="font-black text-slate-900 dark:text-white">৳${t.total_amount} ${t.currency || 'BDT'}</p>
-                </div>
-              </div>
-
-              ${isConfirmed ? `
-                <div class="pt-1.5 flex items-center space-x-2">
-                  <button onclick="openVoucherModal('${t.id}')" class="py-1.5 px-2.5 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-brand rounded-xl text-[10px] font-bold transition flex items-center space-x-1 shrink-0" title="Printable Travel Voucher">
-                    <i class="fa-solid fa-receipt text-[9px] text-brand"></i>
-                    <span>Voucher</span>
-                  </button>
-                  ${hasReviewed ? `
-                    <div class="flex-1 py-1.5 bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 rounded-xl text-[10px] font-bold text-center flex items-center justify-center space-x-1">
-                      <i class="fa-solid fa-star text-[10px]"></i>
-                      <span>Reviewed (${reviewRating}★)</span>
-                    </div>
-                  ` : `
-                    <button onclick="openReviewModal('${t.id}', '${t.property_id}', '${(t.property_name || '').replace(/'/g, "\\'")}', '${t.reservation_code}', '${t.guide_item ? t.guide_item.guide_id : ''}')" class="flex-1 py-1.5 bg-brand/15 hover:bg-brand/25 border border-brand/30 text-emerald-900 dark:text-brand rounded-xl text-[10px] font-extrabold transition flex items-center justify-center space-x-1">
-                      <i class="fa-solid fa-star text-amber-500 text-[10px]"></i>
-                      <span>Write Review</span>
-                    </button>
-                  `}
-                  <button onclick="cancelBooking('${t.id}')" class="py-1.5 px-3 border border-rose-300 dark:border-rose-900/40 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/20 rounded-xl text-[10px] font-bold transition flex items-center space-x-1 shrink-0">
-                    <i class="fa-solid fa-ban text-[9px]"></i>
-                    <span>Cancel</span>
-                  </button>
-                </div>
-              ` : ''}
-            </div>
-          `;
-        }).join('');
-      } catch (err) {
-        document.getElementById('tripsListContainer').innerHTML = `
-          <div class="text-center text-rose-500 py-6 text-xs font-semibold">Failed to load reservations. Please retry.</div>
-        `;
-      }
-    }
-
-    async function cancelBooking(bookingId) {
-      if (!confirm("Are you sure you want to cancel this reservation? Room allocation and guide availability will be released immediately.")) {
-        return;
-      }
-      try {
-        const res = await fetch(`${API_BASE}/bookings/${bookingId}/cancel`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${window.userToken}`
-          }
-        });
-        if (res.ok) {
-          alert("Reservation successfully cancelled. Room inventory restored and refund initiated.");
-          loadMyReservations();
-        } else {
-          const err = await res.json();
-          alert(`Cancellation error: ${err.detail || 'Could not cancel'}`);
-        }
-      } catch (e) {
-        alert("Failed to reach cancellation endpoint.");
-      }
-    }
-
-    function restoreExploreFeed() {
-      navTo('explore');
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', initConsumerApp);
-    } else {
-      initConsumerApp();
-    }
-  </script>
+  
+  <script src="/assets/js/consumer.js" defer></script>
 </body>
 
 </html>

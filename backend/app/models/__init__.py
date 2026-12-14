@@ -12,6 +12,8 @@ from app.models.booking import (
     PaymentStatus,
 )
 from app.models.review import Review, ReviewTargetType
+from app.models.compliance import RegionalPolicyOverride
+from app.models.audit import AuditLog
 
 __all__ = [
     "Base",
@@ -35,4 +37,6 @@ __all__ = [
     "PaymentStatus",
     "Review",
     "ReviewTargetType",
+    "RegionalPolicyOverride",
+    "AuditLog",
 ]

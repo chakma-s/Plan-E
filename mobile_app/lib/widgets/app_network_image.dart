@@ -53,15 +53,30 @@ class AppNetworkImage extends StatelessWidget {
     );
   }
 
+  static const String defaultPropertyFallback =
+      'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80';
+  static const String defaultAvatarFallback =
+      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80';
+
+  /// Enforce strictly http/https URI scheme with non-empty host to block local/dangerous URI schemes.
+  static String sanitizeNetworkUrl(String rawUrl, {String fallback = defaultPropertyFallback}) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return fallback;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return fallback;
+    final scheme = uri.scheme.toLowerCase();
+    if ((scheme == 'http' || scheme == 'https') && uri.host.isNotEmpty) {
+      return trimmed;
+    }
+    return fallback;
+  }
+
   @override
   Widget build(BuildContext context) {
     final effectivePlaceholder = placeholder ?? _buildPlaceholder(context);
     final effectiveError = errorWidget ?? _buildErrorWidget(context);
 
-    // Sanitize image URL or fallback to reliable high-res travel photo
-    final url = imageUrl.trim().isNotEmpty
-        ? imageUrl.trim()
-        : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80';
+    final url = sanitizeNetworkUrl(imageUrl, fallback: defaultPropertyFallback);
 
     Widget image;
 
@@ -103,9 +118,10 @@ class AppNetworkImage extends StatelessWidget {
 }
 
 ImageProvider appNetworkImageProvider(String url) {
-  final cleanUrl = url.trim().isNotEmpty
-      ? url.trim()
-      : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80';
+  final cleanUrl = AppNetworkImage.sanitizeNetworkUrl(
+    url,
+    fallback: AppNetworkImage.defaultAvatarFallback,
+  );
   if (kIsWeb) {
     return NetworkImage(cleanUrl);
   }

@@ -20,5 +20,21 @@ build/
 .idea/
 .vscode/
 
-# Local Env
+# Local Env & Databases
 .env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+security_audit_logs/
+Full_Test.txt
+
+# TLS Certs & Android Release Signing
+nginx/certs/*.pem
+nginx/certs/*.key
+nginx/certs/*.crt
+mobile_app/android/key.properties
+*.jks
+*.keystore

@@ -5,8 +5,14 @@ __pycache__
 .pytest_cache
 .coverage
 htmlcov
+tests/
+security_audit_logs/
 .env
+.env.*
+!.env.example
 .git
 .gitignore
 *.sqlite
+*.sqlite3
 *.db
+*.db-*

@@ -4,121 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Plan-E — Ecosystem Hub & Unified App Launchpad</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: '#4A062e',
-            darkbg: '#000000',
-            darkcard: '#121212',
-            darkborder: '#2a2a2a'
-          }
-        }
-      }
-    }
-  </script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap');
-    html {
-      scrollbar-gutter: stable;
-    }
-    body { font-family: 'Plus Jakarta Sans', sans-serif; }
-    .theme-transitioning,
-    .theme-transitioning *,
-    .theme-transitioning *::before,
-    .theme-transitioning *::after {
-      transition: none !important;
-    }
-
-    /* =========================================================================
-       PLAN-E AUTHENTIC ARCHITECTURAL DESIGN (INVERTED/OPTIMIZED FOR LIGHT THEME)
-       Modeled directly on the Dark Theme components:
-       - Outer Container: Pure white card (#ffffff) with crisp 1px border (#cbd5e1)
-       - Inner Segment Pills: Inset surface (#f8fafc) with subtle 1px border (#cbd5e1)
-       - Authentic Brand Accents: Deep luxury plum brand (#4A062e)
-       - Dark theme strictly preserved without alteration.
-       ========================================================================= */
-
-    /* Outer Component & Section Boundaries */
-    html:not(.dark) header {
-      border-bottom: 1px solid #e2e8f0 !important;
-    }
-
-    html:not(.dark) .grid > a {
-      border: 1.5px solid #cbd5e1 !important;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
-    }
-
-    html:not(.dark) .grid > a:hover {
-      border-color: #94a3b8 !important;
-      box-shadow: 0 6px 16px -2px rgba(0, 0, 0, 0.08) !important;
-    }
-
-    /* Hero Search Container */
-    html:not(.dark) .max-w-4xl {
-      border: 1.5px solid #cbd5e1 !important;
-      background-color: #ffffff !important;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06) !important;
-      border-radius: 24px !important;
-    }
-
-    html:not(.dark) #heroTabHotel.bg-brand {
-      background-color: #4A062e !important;
-      border-color: rgba(255, 255, 255, 0.2) !important;
-    }
-
-    html:not(.dark) form button[type="submit"].bg-brand {
-      background-color: #4A062e !important;
-      border-color: rgba(255, 255, 255, 0.2) !important;
-      box-shadow: 0 2px 6px rgba(74, 6, 46, 0.25) !important;
-    }
-
-    html:not(.dark) form button[type="submit"].bg-brand:hover {
-      background-color: #66093F !important;
-    }
-
-    html:not(.dark) form .bg-slate-50 {
-      border: 1px solid #cbd5e1 !important;
-      background-color: #f8fafc !important;
-    }
-
-    /* Form Inputs */
-    html:not(.dark) input:not([type="checkbox"]):not([type="radio"]):not(#heroDestinationInput),
-    html:not(.dark) select {
-      border: 1px solid #cbd5e1 !important;
-    }
-
-    html:not(.dark) input:not(#heroDestinationInput):focus,
-    html:not(.dark) select:focus {
-      border-color: #4A062e !important;
-      box-shadow: 0 0 0 2px rgba(74, 6, 46, 0.15) !important;
-    }
-
-    html:not(.dark) #heroDestinationInput {
-      border: none !important;
-      outline: none !important;
-      background: transparent !important;
-      box-shadow: none !important;
-    }
-
-    html:not(.dark) #themeToggleBtn {
-      border: 1px solid #cbd5e1 !important;
-    }
-  </style>
-  <script>
-    (function() {
-      const savedTheme = localStorage.getItem('plane_theme');
-      if (savedTheme === 'dark') {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-    })();
-  </script>
+  <link rel="stylesheet" href="/assets/fonts/plus-jakarta-sans.css">
+  <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="/assets/css/tailwind.min.css">
+  <link rel="stylesheet" href="/assets/css/hub.css">
+  <script src="/assets/js/portal-common.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
@@ -137,7 +27,7 @@
           <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2 animate-pulse"></span> Backend Engine: Active
         </span>
         <!-- Dark/Light Theme Switcher -->
-        <button onclick="toggleTheme()" id="themeToggleBtn" title="Toggle Light/Dark Theme" class="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:text-brand dark:hover:text-brand hover:border-brand dark:hover:border-brand flex items-center justify-center transition shadow-sm">
+        <button data-click="toggleTheme" id="themeToggleBtn" title="Toggle Light/Dark Theme" class="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:text-brand dark:hover:text-brand hover:border-brand dark:hover:border-brand flex items-center justify-center transition shadow-sm">
           <i id="themeIcon" class="fa-solid fa-moon text-sm w-4 text-center"></i>
         </button>
       </div>
@@ -159,18 +49,18 @@
     <div class="max-w-4xl mx-auto bg-white dark:bg-[#121212] rounded-3xl p-4 sm:p-6 shadow-2xl border border-slate-200 dark:border-[#2a2a2a] space-y-4">
       <!-- Dual-Journey Segmented Tabs -->
       <div class="flex items-center space-x-2 bg-slate-100 dark:bg-[#1a1a1a] p-1.5 rounded-2xl w-full sm:w-fit border border-slate-200 dark:border-[#333]">
-        <button id="heroTabHotel" onclick="setHeroJourney('hotel')" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs font-black transition flex items-center justify-center space-x-2 bg-brand text-white border border-white/20 shadow-sm">
+        <button id="heroTabHotel" data-click="setHeroJourney" data-arg0="hotel" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs font-black transition flex items-center justify-center space-x-2 bg-brand text-white border border-white/20 shadow-sm">
           <i class="fa-solid fa-hotel text-xs"></i>
           <span>City Hotels</span>
         </button>
-        <button id="heroTabResort" onclick="setHeroJourney('resort')" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-2 text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white">
+        <button id="heroTabResort" data-click="setHeroJourney" data-arg0="resort" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-2 text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white">
           <i class="fa-solid fa-umbrella-beach text-xs"></i>
           <span>Resort Sanctuaries</span>
         </button>
       </div>
 
       <!-- Search Ribbon Fields -->
-      <form onsubmit="handleHeroSearch(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+      <form data-submit="handleHeroSearch" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
         <!-- Destination -->
         <div class="sm:col-span-5 flex items-center space-x-3 bg-slate-50 dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#333] focus-within:border-slate-400 dark:focus-within:border-slate-500 rounded-2xl px-4 py-3 transition">
           <i class="fa-solid fa-magnifying-glass text-black dark:text-white text-sm shrink-0"></i>
@@ -201,10 +91,10 @@
       <!-- Quick Destination Suggestions -->
       <div class="flex items-center space-x-2 text-xs text-slate-500 dark:text-slate-400 pt-1 flex-wrap gap-y-1">
         <span class="text-[11px] font-semibold">Popular:</span>
-        <button type="button" onclick="quickFillHero('Dhaka')" class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-black dark:text-white transition text-[11px] font-medium">Dhaka</button>
-        <button type="button" onclick="quickFillHero('Gulshan')" class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-black dark:text-white transition text-[11px] font-medium">Gulshan</button>
-        <button type="button" onclick="quickFillHero('Gazipur')" class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-black dark:text-white transition text-[11px] font-medium">Gazipur</button>
-        <button type="button" onclick="quickFillHero('Padma River')" class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-black dark:text-white transition text-[11px] font-medium">Padma River</button>
+        <button type="button" data-click="quickFillHero" data-arg0="Dhaka" class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-black dark:text-white transition text-[11px] font-medium">Dhaka</button>
+        <button type="button" data-click="quickFillHero" data-arg0="Gulshan" class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-black dark:text-white transition text-[11px] font-medium">Gulshan</button>
+        <button type="button" data-click="quickFillHero" data-arg0="Gazipur" class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-black dark:text-white transition text-[11px] font-medium">Gazipur</button>
+        <button type="button" data-click="quickFillHero" data-arg0="Padma River" class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-black dark:text-white transition text-[11px] font-medium">Padma River</button>
       </div>
     </div>
 
@@ -216,8 +106,8 @@
             <i class="fa-solid fa-key"></i>
             <span>System Authentication & Test Credentials</span>
           </div>
-          <h2 class="text-xl sm:text-2xl font-black mt-1">Single-Sign-On Demo Directory</h2>
-          <p class="text-xs text-slate-300 mt-1">Universal Beta Password for all accounts: <code class="bg-black/50 text-brand px-2 py-0.5 rounded font-mono font-bold">Password123!</code></p>
+          <h2 class="text-xl sm:text-2xl font-black mt-1">Portal Role Directory</h2>
+          <p class="text-xs text-slate-300 mt-1">Sign in through each portal with your assigned account credentials.</p>
         </div>
         <div class="flex items-center space-x-2 text-xs">
           <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold flex items-center">
@@ -226,7 +116,7 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-6" id="demoDirectoryGrid">
         <!-- 1. Traveler -->
         <div class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-4 flex flex-col justify-between transition group">
           <div class="space-y-2">
@@ -234,10 +124,10 @@
               <span class="text-[10px] uppercase font-black tracking-wider px-2 py-0.5 rounded bg-teal-500/20 text-teal-300">Consumer Web</span>
               <i class="fa-solid fa-compass text-teal-400 text-xs"></i>
             </div>
-            <div class="font-bold text-sm text-white">John Doe</div>
-            <div class="text-[11px] font-mono text-slate-300 truncate" title="john.doe@example.com">john.doe@example.com</div>
+            <div class="font-bold text-sm text-white">Traveler Portal</div>
+            <div class="text-[11px] font-mono text-slate-300 truncate">Customer sign-in portal</div>
           </div>
-          <a href="/consumer" target="_blank" class="mt-4 w-full bg-brand text-white border border-white/20 font-extrabold py-2 px-3 rounded-xl text-xs text-center flex items-center justify-center space-x-1 hover:bg-[#66093F] transition shadow-md">
+          <a href="/consumer" target="_blank" rel="noopener noreferrer" class="mt-4 w-full bg-brand text-white border border-white/20 font-extrabold py-2 px-3 rounded-xl text-xs text-center flex items-center justify-center space-x-1 hover:bg-[#66093F] transition shadow-md">
             <span>Open Traveler Web</span>
             <i class="fa-solid fa-arrow-right text-[10px]"></i>
           </a>
@@ -250,10 +140,10 @@
               <span class="text-[10px] uppercase font-black tracking-wider px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">Hotel Host</span>
               <i class="fa-solid fa-hotel text-indigo-400 text-xs"></i>
             </div>
-            <div class="font-bold text-sm text-white">Marcus Vance</div>
-            <div class="text-[11px] font-mono text-slate-300 truncate" title="host@grandmetropolis.com">host@grandmetropolis.com</div>
+            <div class="font-bold text-sm text-white">Hotel Vendor Console</div>
+            <div class="text-[11px] font-mono text-slate-300 truncate">Partner host authentication</div>
           </div>
-          <a href="/vendor" target="_blank" class="mt-4 w-full bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold py-2 px-3 rounded-xl text-xs text-center flex items-center justify-center space-x-1 transition shadow-md">
+          <a href="/vendor" target="_blank" rel="noopener noreferrer" class="mt-4 w-full bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold py-2 px-3 rounded-xl text-xs text-center flex items-center justify-center space-x-1 transition shadow-md">
             <span>Launch Hotel Host</span>
             <i class="fa-solid fa-arrow-right text-[10px]"></i>
           </a>
@@ -266,10 +156,10 @@
               <span class="text-[10px] uppercase font-black tracking-wider px-2 py-0.5 rounded bg-teal-500/20 text-teal-300">Resort Host</span>
               <i class="fa-solid fa-umbrella-beach text-teal-400 text-xs"></i>
             </div>
-            <div class="font-bold text-sm text-white">Elena Rostova</div>
-            <div class="text-[11px] font-mono text-slate-300 truncate" title="host@azurebayresort.com">host@azurebayresort.com</div>
+            <div class="font-bold text-sm text-white">Resort Vendor Console</div>
+            <div class="text-[11px] font-mono text-slate-300 truncate">Partner host authentication</div>
           </div>
-          <a href="/vendor" target="_blank" class="mt-4 w-full bg-teal-600 hover:bg-teal-500 text-white font-extrabold py-2 px-3 rounded-xl text-xs text-center flex items-center justify-center space-x-1 transition shadow-md">
+          <a href="/vendor" target="_blank" rel="noopener noreferrer" class="mt-4 w-full bg-teal-600 hover:bg-teal-500 text-white font-extrabold py-2 px-3 rounded-xl text-xs text-center flex items-center justify-center space-x-1 transition shadow-md">
             <span>Launch Resort Host</span>
             <i class="fa-solid fa-arrow-right text-[10px]"></i>
           </a>
@@ -282,10 +172,10 @@
               <span class="text-[10px] uppercase font-black tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Administrator</span>
               <i class="fa-solid fa-shield-halved text-amber-400 text-xs"></i>
             </div>
-            <div class="font-bold text-sm text-white">System Admin</div>
-            <div class="text-[11px] font-mono text-slate-300 truncate" title="admin@plane-travel.com">admin@plane-travel.com</div>
+            <div class="font-bold text-sm text-white">Operations Admin</div>
+            <div class="text-[11px] font-mono text-slate-300 truncate">Authorized operations login</div>
           </div>
-          <a href="/admin" target="_blank" class="mt-4 w-full bg-amber-600 hover:bg-amber-500 text-white font-extrabold py-2 px-3 rounded-xl text-xs text-center flex items-center justify-center space-x-1 transition shadow-md">
+          <a href="/admin" target="_blank" rel="noopener noreferrer" class="mt-4 w-full bg-amber-600 hover:bg-amber-500 text-white font-extrabold py-2 px-3 rounded-xl text-xs text-center flex items-center justify-center space-x-1 transition shadow-md">
             <span>Launch Admin</span>
             <i class="fa-solid fa-arrow-right text-[10px]"></i>
           </a>
@@ -297,7 +187,7 @@
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
       
       <!-- 1. Consumer Web Experience -->
-      <a href="/consumer" target="_blank" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-teal-500 rounded-3xl p-6 flex flex-col justify-between transition-colors duration-150 shadow-sm hover:shadow-xl hover:shadow-teal-500/10 hover:-translate-y-1 hover:transition-transform">
+      <a href="/consumer" target="_blank" rel="noopener noreferrer" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-teal-500 rounded-3xl p-6 flex flex-col justify-between transition-colors duration-150 shadow-sm hover:shadow-xl hover:shadow-teal-500/10 hover:-translate-y-1 hover:transition-transform">
         <div class="space-y-4">
           <div class="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950 border border-teal-200 dark:border-teal-800 text-teal-600 dark:text-teal-400 flex items-center justify-center text-xl group-hover:scale-110 transition">
             <i class="fa-solid fa-compass"></i>
@@ -317,7 +207,7 @@
       </a>
 
       <!-- 2. Vendor Management Portal -->
-      <a href="/vendor" target="_blank" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 rounded-3xl p-6 flex flex-col justify-between transition-colors duration-150 shadow-sm hover:shadow-xl hover:shadow-indigo-500/10 hover:-translate-y-1 hover:transition-transform">
+      <a href="/vendor" target="_blank" rel="noopener noreferrer" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 rounded-3xl p-6 flex flex-col justify-between transition-colors duration-150 shadow-sm hover:shadow-xl hover:shadow-indigo-500/10 hover:-translate-y-1 hover:transition-transform">
         <div class="space-y-4">
           <div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xl group-hover:scale-110 transition">
             <i class="fa-solid fa-hotel"></i>
@@ -337,7 +227,7 @@
       </a>
 
       <!-- 3. Admin Operations Dashboard -->
-      <a href="/admin" target="_blank" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500 rounded-3xl p-6 flex flex-col justify-between transition-colors duration-150 shadow-sm hover:shadow-xl hover:shadow-amber-500/10 hover:-translate-y-1 hover:transition-transform">
+      <a href="/admin" target="_blank" rel="noopener noreferrer" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500 rounded-3xl p-6 flex flex-col justify-between transition-colors duration-150 shadow-sm hover:shadow-xl hover:shadow-amber-500/10 hover:-translate-y-1 hover:transition-transform">
         <div class="space-y-4">
           <div class="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl group-hover:scale-110 transition">
             <i class="fa-solid fa-shield-halved"></i>
@@ -357,7 +247,7 @@
       </a>
 
       <!-- 4. Interactive OpenAPI / Swagger Engine -->
-      <a href="/api/v1/docs" target="_blank" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500 rounded-3xl p-6 flex flex-col justify-between transition-colors duration-150 shadow-sm hover:shadow-xl hover:shadow-emerald-500/10 hover:-translate-y-1 hover:transition-transform">
+      <a href="/api/v1/docs" target="_blank" rel="noopener noreferrer" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500 rounded-3xl p-6 flex flex-col justify-between transition-colors duration-150 shadow-sm hover:shadow-xl hover:shadow-emerald-500/10 hover:-translate-y-1 hover:transition-transform">
         <div class="space-y-4">
           <div class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl group-hover:scale-110 transition">
             <i class="fa-solid fa-code"></i>
@@ -415,83 +305,6 @@
     Plan-E Travel Reservation Ecosystem • Built with FastAPI, PostgreSQL, Flutter & Mapbox
   </footer>
 
-  <script>
-    function toggleTheme() {
-      const htmlEl = document.documentElement;
-      htmlEl.classList.add('theme-transitioning');
-      const icon = document.getElementById('themeIcon');
-      const isDark = htmlEl.classList.toggle('dark');
-      localStorage.setItem('plane_theme', isDark ? 'dark' : 'light');
-      if (icon) {
-        if (isDark) {
-          icon.classList.remove('fa-moon');
-          icon.classList.add('fa-sun');
-        } else {
-          icon.classList.remove('fa-sun');
-          icon.classList.add('fa-moon');
-        }
-      }
-      window.getComputedStyle(htmlEl).opacity;
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          htmlEl.classList.remove('theme-transitioning');
-        });
-      });
-    }
-
-    // Hero Search & Journey Navigation
-    let activeHeroJourney = 'hotel';
-
-    function setHeroJourney(journey) {
-      activeHeroJourney = journey;
-      const hotelBtn = document.getElementById('heroTabHotel');
-      const resortBtn = document.getElementById('heroTabResort');
-      const label = document.getElementById('heroSearchBtnLabel');
-      const input = document.getElementById('heroDestinationInput');
-
-      if (journey === 'hotel') {
-        hotelBtn.className = "flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs font-black transition flex items-center justify-center space-x-2 bg-brand text-white border border-white/20 shadow-sm";
-        resortBtn.className = "flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-2 text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white";
-        if (label) label.innerText = "Search Hotels";
-        if (input) input.placeholder = "Where to? (e.g. Dhaka, Gulshan, Banani)";
-      } else {
-        resortBtn.className = "flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs font-black transition flex items-center justify-center space-x-2 bg-brand text-white border border-white/20 shadow-sm";
-        hotelBtn.className = "flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-2 text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white";
-        if (label) label.innerText = "Search Resorts & Guides";
-        if (input) input.placeholder = "Where to? (e.g. Gazipur, Padma, Sreepur)";
-      }
-    }
-
-    function quickFillHero(dest) {
-      const input = document.getElementById('heroDestinationInput');
-      if (input) input.value = dest;
-    }
-
-    function handleHeroSearch(e) {
-      e.preventDefault();
-      const input = document.getElementById('heroDestinationInput');
-      const query = input ? input.value.trim() : '';
-      const params = new URLSearchParams();
-      params.set('journey', activeHeroJourney);
-      if (query) {
-        params.set('destination', query);
-      }
-      window.location.href = `/consumer?${params.toString()}`;
-    }
-
-    // Sync icon with current theme on load
-    document.addEventListener('DOMContentLoaded', () => {
-      const icon = document.getElementById('themeIcon');
-      if (icon) {
-        if (document.documentElement.classList.contains('dark')) {
-          icon.classList.remove('fa-moon');
-          icon.classList.add('fa-sun');
-        } else {
-          icon.classList.remove('fa-sun');
-          icon.classList.add('fa-moon');
-        }
-      }
-    });
-  </script>
+  <script src="/assets/js/hub.js" defer></script>
 </body>
 </html>

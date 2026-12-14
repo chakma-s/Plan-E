@@ -1,4 +1,5 @@
 import asyncio
+import os
 import uuid
 from datetime import date, timedelta
 from decimal import Decimal
@@ -26,7 +27,8 @@ async def seed_500_user_ecosystem(db: AsyncSession):
     Expands the inventory and guide ecosystem to support 500+ active beta travelers
     across top high-demand destinations (San Francisco, Carmel, Maui, Aspen, Miami).
     """
-    pw_hash = get_password_hash("Password123!")
+    seed_pw = os.getenv("SEED_DEMO_PASSWORD") or "Password123!"
+    pw_hash = get_password_hash(seed_pw)
 
     # 1. Additional Vendors
     v_maui_user = User(

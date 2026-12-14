@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
-from typing import Optional
-from pydantic import BaseModel, EmailStr, ConfigDict
+from typing import Literal, Optional
+from pydantic import BaseModel, EmailStr, ConfigDict, Field
 from app.models.user import UserRole
 
 
@@ -12,19 +12,21 @@ class UserBase(BaseModel):
     role: UserRole = UserRole.CUSTOMER
 
 
-class UserCreate(UserBase):
-    password: str
+class UserCreate(BaseModel):
+    email: EmailStr
+    full_name: str = Field(..., min_length=1, max_length=255)
+    phone_number: Optional[str] = Field(default=None, max_length=50)
+    password: str = Field(..., min_length=8, max_length=256)
 
 
 class UserLogin(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(..., min_length=1, max_length=256)
 
 
 class UserUpdate(BaseModel):
-    full_name: Optional[str] = None
-    phone_number: Optional[str] = None
-    is_active: Optional[bool] = None
+    full_name: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    phone_number: Optional[str] = Field(default=None, max_length=50)
 
 
 class UserResponse(UserBase):
@@ -65,7 +67,7 @@ class VendorProfileResponse(VendorProfileCreate):
 
 class SendOTPRequest(BaseModel):
     target: str  # Email address or phone number
-    purpose: str = "login"  # 'login', 'signup', 'recovery'
+    purpose: Literal["login", "signup", "recovery"] = "login"
 
 
 class SendOTPResponse(BaseModel):
@@ -79,7 +81,7 @@ class SendOTPResponse(BaseModel):
 class VerifyOTPRequest(BaseModel):
     target: str
     otp_code: str
-    purpose: str = "login"  # 'login', 'signup', 'recovery'
+    purpose: Literal["login", "signup", "recovery"] = "login"
     full_name: Optional[str] = None
-    new_password: Optional[str] = None
+    new_password: Optional[str] = Field(default=None, min_length=8)
 

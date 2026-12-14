@@ -18,10 +18,15 @@ echo -e "${BLUE}================================================================
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
-# 1. Environment Verification
+# 1. Environment Verification (never silently deploy placeholder secrets)
 if [ ! -f .env ]; then
-    echo -e "${YELLOW}[!] .env not found. Creating from .env.example...${NC}"
-    cp .env.example .env
+    echo -e "${RED}[!] ERROR: .env file not found. Copy .env.example to .env and configure unique secrets before deploying.${NC}"
+    exit 1
+fi
+
+if grep -qE 'SECRET_KEY=(super-secret-jwt-key|REPLACE_WITH_)|POSTGRES_PASSWORD=(postgres$|REPLACE_WITH_)' .env; then
+    echo -e "${RED}[!] ERROR: .env contains default or REPLACE_WITH_ placeholder SECRET_KEY or POSTGRES_PASSWORD. Rotate credentials before deployment.${NC}"
+    exit 1
 fi
 
 echo -e "${GREEN}[✓] Environment configuration verified.${NC}"

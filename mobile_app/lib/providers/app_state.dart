@@ -1,12 +1,37 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
+import '../services/session_storage.dart';
 
 enum JourneyType { hotel, resort }
 
+class AuthRequiredException implements Exception {
+  final String message;
+  AuthRequiredException([this.message = 'Please sign in to continue.']);
+
+  @override
+  String toString() => message;
+}
+
 class AppState extends ChangeNotifier {
-  final ApiService api = ApiService();
+  final ApiService api;
+  final SessionStorage _storage;
+
+  AppState({
+    ApiService? apiService,
+    SessionStorage? sessionStorage,
+    bool autoFetchOnStart = true,
+  })  : api = apiService ?? ApiService(),
+        _storage = sessionStorage ?? SecureSessionStorage() {
+    this.api.onUnauthorized = _handleUnauthorizedSession;
+    restoreSession();
+    if (autoFetchOnStart) {
+      fetchHotels();
+      fetchResorts();
+    }
+  }
 
 
   // Theme State (default dark mode matching consumer portal)
@@ -77,12 +102,6 @@ class AppState extends ChangeNotifier {
   PriceQuoteModel? currentPriceQuote;
   bool isCalculatingQuote = false;
 
-  AppState() {
-    // Initial fetch of sample properties
-    fetchHotels();
-    fetchResorts();
-  }
-
   String get formattedCheckIn => DateFormat('yyyy-MM-dd').format(checkInDate);
   String get formattedCheckOut => DateFormat('yyyy-MM-dd').format(checkOutDate);
   String get displayDateRange =>
@@ -105,16 +124,96 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> loginAsBetaUser() async {
+  void _handleUnauthorizedSession() {
+    currentUser = null;
+    isAuthenticated = false;
+    _storage.clear();
+    notifyListeners();
+  }
+
+  Future<void> _persistSession(Map<String, dynamic> authData) async {
+    final token = authData['access_token'] as String?;
+    final userMap = authData['user'] as Map<String, dynamic>?;
+    if (token != null && token.isNotEmpty) {
+      api.setAuthToken(token);
+      await _storage.writeToken(token);
+    }
+    if (userMap != null) {
+      currentUser = UserModel.fromJson(userMap);
+      isAuthenticated = true;
+      await _storage.writeUserJson(jsonEncode(userMap));
+    }
+    notifyListeners();
+  }
+
+  Future<void> restoreSession() async {
+    final savedToken = await _storage.readToken();
+    if (savedToken == null || savedToken.trim().isEmpty) {
+      return;
+    }
+    api.setAuthToken(savedToken);
     try {
-      final res = await api.login('john.doe@example.com', 'Password123!');
-      currentUser = UserModel.fromJson(res['user']);
+      final me = await api.getMe();
+      currentUser = me;
       isAuthenticated = true;
       notifyListeners();
-    } catch (e) {
-      errorMessage = e.toString();
+    } catch (_) {
+      api.setAuthToken(null);
+      await _storage.clear();
+      currentUser = null;
+      isAuthenticated = false;
       notifyListeners();
     }
+  }
+
+  Future<void> login(String email, String password) async {
+    final res = await api.login(email, password);
+    await _persistSession(res);
+  }
+
+  Future<void> register({
+    required String fullName,
+    required String email,
+    required String password,
+    String? phoneNumber,
+  }) async {
+    await api.register(
+      fullName: fullName,
+      email: email,
+      password: password,
+      phoneNumber: phoneNumber,
+    );
+    await login(email, password);
+  }
+
+  Future<void> sendOtp({
+    required String target,
+    String purpose = 'login',
+  }) async {
+    await api.sendOtp(target: target, purpose: purpose);
+  }
+
+  Future<void> verifyOtp({
+    required String target,
+    required String otpCode,
+    String purpose = 'login',
+    String? newPassword,
+  }) async {
+    final res = await api.verifyOtp(
+      target: target,
+      otpCode: otpCode,
+      purpose: purpose,
+      newPassword: newPassword,
+    );
+    await _persistSession(res);
+  }
+
+  Future<void> logout() async {
+    await api.logout();
+    await _storage.clear();
+    currentUser = null;
+    isAuthenticated = false;
+    notifyListeners();
   }
 
   // --- Hotel Pipeline Search ---
@@ -236,7 +335,7 @@ class AppState extends ChangeNotifier {
     }
 
     if (!isAuthenticated) {
-      await loginAsBetaUser();
+      throw AuthRequiredException('Please sign in to complete your reservation.');
     }
 
     final roomItems = [

@@ -72,5 +72,6 @@ class RoomAllocation(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         CheckConstraint("total_allocated >= 0", name="chk_total_allocated_non_negative"),
         CheckConstraint("booked_count >= 0", name="chk_booked_count_non_negative"),
         CheckConstraint("booked_count <= total_allocated", name="chk_booked_le_allocated"),
+        CheckConstraint("rate_multiplier > 0", name="chk_rate_multiplier_positive"),
         Index("ix_allocations_lookup", "room_type_id", "allocation_date", "is_closed"),
     )

@@ -8,6 +8,7 @@ from sqlalchemy import (
     Enum as SQLEnum,
     CheckConstraint,
     Index,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -55,6 +56,12 @@ class Review(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     __table_args__ = (
         CheckConstraint("rating >= 1 AND rating <= 5", name="chk_review_rating_range"),
+        CheckConstraint(
+            "(target_type = 'PROPERTY' AND property_id IS NOT NULL AND guide_id IS NULL) OR "
+            "(target_type = 'GUIDE' AND guide_id IS NOT NULL AND property_id IS NULL)",
+            name="chk_review_target_xor",
+        ),
+        UniqueConstraint("reservation_id", "user_id", "target_type", name="uq_review_reservation_user_target"),
         Index("ix_reviews_property", "property_id"),
         Index("ix_reviews_guide", "guide_id"),
     )

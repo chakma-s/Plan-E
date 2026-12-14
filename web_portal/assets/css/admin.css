@@ -1,0 +1,74 @@
+html {
+  scrollbar-gutter: stable;
+}
+body { font-family: 'Plus Jakarta Sans', sans-serif; }
+.theme-transitioning,
+.theme-transitioning *,
+.theme-transitioning *::before,
+.theme-transitioning *::after {
+  transition: none !important;
+}
+
+/* =========================================================================
+   CLEAN COMPONENT BOUNDARIES IN LIGHT THEME
+   Crisp outer boundaries for sections, inventory tables & modals.
+   Soft, elegant table rows & inner dividers without heavy wireframes.
+   ========================================================================= */
+
+/* Outer Component & Section Boundaries */
+html:not(.dark) header {
+  border-bottom: 1.5px solid #cbd5e1 !important;
+}
+
+html:not(.dark) main > div {
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+}
+
+html:not(.dark) .overflow-x-auto {
+  border: 1px solid #cbd5e1 !important;
+}
+
+/* Soft Inner Table Dividers */
+html:not(.dark) table thead {
+  border-bottom: 1px solid #e2e8f0 !important;
+  background-color: #f8fafc !important;
+}
+
+html:not(.dark) table th,
+html:not(.dark) table td {
+  border-left: none !important;
+  border-right: none !important;
+  border-color: #f1f5f9 !important;
+}
+
+/* Modals & Dialog Containers */
+html:not(.dark) #propertyModal > div,
+html:not(.dark) #roomsModal > div,
+html:not(.dark) #deletePropertyModal > div,
+html:not(.dark) #adminAuthModal > div {
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Inner Modal Dividers */
+html:not(.dark) #propertyModal .border-b,
+html:not(.dark) #roomsModal .border-b,
+html:not(.dark) #deletePropertyModal .border-b,
+html:not(.dark) #adminAuthModal .border-b {
+  border-color: #e2e8f0 !important;
+}
+
+/* Form Controls */
+html:not(.dark) input:not([type="checkbox"]):not([type="radio"]),
+html:not(.dark) select,
+html:not(.dark) textarea {
+  border: 1px solid #cbd5e1 !important;
+}
+
+html:not(.dark) input:focus,
+html:not(.dark) select:focus,
+html:not(.dark) textarea:focus {
+  border-color: #4f46e5 !important;
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.12) !important;
+}

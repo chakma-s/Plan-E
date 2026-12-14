@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import date, timedelta
 from typing import List, Optional
@@ -23,7 +24,10 @@ class VendorService:
         result = await db.execute(stmt)
         profile = result.scalar_one_or_none()
         if not profile:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vendor profile not found.")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Vendor profile required for vendor portal operations.",
+            )
         return profile
 
     @classmethod
@@ -38,7 +42,8 @@ class VendorService:
 
     @classmethod
     async def create_property(cls, db: AsyncSession, vendor_id: uuid.UUID, prop_in: PropertyCreate) -> Property:
-        slug = prop_in.name.lower().replace(" ", "-").replace("&", "and")
+        raw_slug = prop_in.name.lower().replace("&", "and")
+        slug = re.sub(r"[^a-z0-9]+", "-", raw_slug).strip("-") or f"property-{uuid.uuid4().hex[:6]}"
         # Check slug collision
         stmt = select(Property).where(Property.slug == slug)
         res = await db.execute(stmt)
@@ -132,6 +137,12 @@ class VendorService:
         
     @classmethod
     async def get_allocations(cls, db: AsyncSession, vendor_id: uuid.UUID, room_type_id: uuid.UUID, start_date: date, end_date: date) -> List[RoomAllocationResponse]:
+        span_days = (end_date - start_date).days
+        if span_days < 0:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="end_date must be on or after start_date.")
+        if span_days > 366:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Allocation query range cannot exceed 366 days.")
+
         stmt = select(RoomType).join(Property).where(RoomType.id == room_type_id, Property.vendor_id == vendor_id)
         res = await db.execute(stmt)
         room = res.scalar_one_or_none()
@@ -202,21 +213,37 @@ class VendorService:
         days = (batch_in.end_date - batch_in.start_date).days
         if days < 0:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="End date must be after start date.")
+        if days > 366:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Batch allocation range cannot exceed 366 days.")
 
         allocations: List[RoomAllocationResponse] = []
 
         for d_idx in range(days + 1):
             target_date = batch_in.start_date + timedelta(days=d_idx)
 
-            # Check existing allocation
-            alloc_stmt = select(RoomAllocation).where(
-                RoomAllocation.room_type_id == room.id,
-                RoomAllocation.allocation_date == target_date,
+            # Lock existing allocation row to prevent concurrent booked_count mismatch
+            alloc_stmt = (
+                select(RoomAllocation)
+                .where(
+                    RoomAllocation.room_type_id == room.id,
+                    RoomAllocation.allocation_date == target_date,
+                )
+                .with_for_update()
             )
             alloc_res = await db.execute(alloc_stmt)
             existing_alloc = alloc_res.scalar_one_or_none()
 
             if existing_alloc:
+                booked = existing_alloc.booked_count
+                if batch_in.total_allocated < booked:
+                    await db.rollback()
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail=(
+                            f"Cannot reduce total_allocated ({batch_in.total_allocated}) below "
+                            f"booked_count ({booked}) on {target_date}."
+                        ),
+                    )
                 existing_alloc.total_allocated = batch_in.total_allocated
                 existing_alloc.rate_multiplier = batch_in.rate_multiplier
                 existing_alloc.is_closed = batch_in.is_closed
@@ -263,6 +290,15 @@ class VendorService:
         res = await db.execute(stmt)
         if not res.scalar_one_or_none():
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Resort not found or unauthorized.")
+
+        from app.models.guide import LocalGuide
+        guide = (await db.execute(select(LocalGuide).where(LocalGuide.id == guide_id))).scalar_one_or_none()
+        if not guide:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Local guide not found.")
+        if guide.vendor_id != vendor_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot link a guide owned by another vendor.")
+        if not guide.is_active or not guide.is_verified:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Guide must be active and verified before linking.")
 
         assoc_stmt = select(ResortGuideAssociation).where(
             ResortGuideAssociation.resort_id == resort_id,

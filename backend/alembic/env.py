@@ -1,11 +1,90 @@
 import asyncio
+from collections import deque
+import socket
+import sys
 from logging.config import fileConfig
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 from alembic import context
 
-from app.core.config import settings
+
+def _loopback_socketpair_works(timeout: float = 0.05) -> bool:
+    if sys.platform != "win32":
+        return True
+    listener = client_sock = server_sock = None
+    try:
+        listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+        listener.settimeout(timeout)
+        addr = listener.getsockname()
+        client_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        client_sock.settimeout(timeout)
+        client_sock.connect(addr)
+        server_sock, _ = listener.accept()
+        return True
+    except OSError:
+        return False
+    finally:
+        for sock in (server_sock, client_sock, listener):
+            if sock is not None:
+                try:
+                    sock.close()
+                except OSError:
+                    pass
+
+
+if sys.platform == "win32" and not _loopback_socketpair_works():
+    import _overlapped
+
+    class _DummyWakeupSocket:
+        def fileno(self) -> int:
+            return -1
+
+    class _SandboxProactorEventLoop(asyncio.windows_events.ProactorEventLoop):
+        def _make_self_pipe(self) -> None:
+            self._ssock = None
+            self._csock = _DummyWakeupSocket()
+            self._wakeup_ovs = deque(maxlen=256)
+
+        def _close_self_pipe(self) -> None:
+            self._ssock = None
+            self._csock = None
+            if hasattr(self, "_wakeup_ovs"):
+                self._wakeup_ovs.clear()
+
+        def _loop_self_reading(self, f=None) -> None:
+            return
+
+        def _write_to_self(self) -> None:
+            proactor = getattr(self, "_proactor", None)
+            if proactor is None or self.is_closed():
+                return
+            iocp = getattr(proactor, "_iocp", None)
+            if iocp is None:
+                return
+            try:
+                ov = _overlapped.Overlapped(0)
+                self._wakeup_ovs.append(ov)
+                _overlapped.PostQueuedCompletionStatus(iocp, 0, 0, ov.address)
+            except OSError:
+                pass
+
+        def close(self) -> None:
+            try:
+                super().close()
+            finally:
+                if hasattr(self, "_wakeup_ovs"):
+                    self._wakeup_ovs.clear()
+
+    class _SandboxProactorEventLoopPolicy(asyncio.DefaultEventLoopPolicy):
+        def new_event_loop(self) -> asyncio.AbstractEventLoop:
+            return _SandboxProactorEventLoop()
+
+    asyncio.set_event_loop_policy(_SandboxProactorEventLoopPolicy())
+
+from app.core.config import Settings, settings
 from app.models.base import Base
 # Import all model modules so Base.metadata is fully populated
 import app.models.user
@@ -28,8 +107,9 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 target_metadata = Base.metadata
 
-# Override sqlalchemy.url from application settings
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+# Override sqlalchemy.url from application settings (normalized + ConfigParser % escaped)
+normalized_db_url = Settings.normalize_database_url(settings.DATABASE_URL)
+config.set_main_option("sqlalchemy.url", normalized_db_url.replace("%", "%%"))
 
 
 def run_migrations_offline() -> None:

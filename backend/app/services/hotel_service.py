@@ -7,6 +7,7 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
 
+from app.core.database import escape_like_pattern
 from app.models.property import Property, PropertyType
 from app.models.room import RoomType, RoomAllocation
 from app.schemas.property import (
@@ -24,7 +25,25 @@ class HotelService:
     """
 
     @staticmethod
+    def _validate_stay_dates(check_in: Optional[date], check_out: Optional[date]) -> Optional[int]:
+        if check_in and check_out:
+            stay_days = (check_out - check_in).days
+            if stay_days <= 0:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="check_out date must be after check_in date.",
+                )
+            if stay_days > 90:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Search date range cannot exceed 90 nights.",
+                )
+            return stay_days
+        return None
+
+    @staticmethod
     async def search_hotels(db: AsyncSession, params: HotelSearchParams) -> List[HotelCardResponse]:
+        HotelService._validate_stay_dates(params.check_in, params.check_out)
         query = select(Property).where(
             Property.property_type == PropertyType.HOTEL,
             Property.is_published == True,
@@ -34,12 +53,12 @@ class HotelService:
 
         # 1. City / Keyword Filter
         if params.city:
-            city_filter = f"%{params.city.strip().lower()}%"
+            city_filter = f"%{escape_like_pattern(params.city.strip().lower())}%"
             query = query.where(
                 or_(
-                    func.lower(Property.city).like(city_filter),
-                    func.lower(Property.name).like(city_filter),
-                    func.lower(Property.address).like(city_filter),
+                    func.lower(Property.city).like(city_filter, escape="\\"),
+                    func.lower(Property.name).like(city_filter, escape="\\"),
+                    func.lower(Property.address).like(city_filter, escape="\\"),
                 )
             )
 
@@ -80,11 +99,7 @@ class HotelService:
 
             for rt in active_room_types:
                 if check_in and check_out:
-                    # Verify daily allocation for all nights in date range
                     stay_days = (check_out - check_in).days
-                    if stay_days <= 0:
-                        stay_days = 1
-
                     allocations_by_date = {
                         alloc.allocation_date: alloc for alloc in rt.allocations if not alloc.is_closed
                     }
@@ -95,14 +110,10 @@ class HotelService:
                     for day_idx in range(stay_days):
                         target_d = check_in + timedelta(days=day_idx)
                         alloc = allocations_by_date.get(target_d)
-                        if alloc:
-                            if (alloc.total_allocated - alloc.booked_count) < 1:
-                                room_available = False
-                                break
-                            daily_price = rt.base_price_per_night * alloc.rate_multiplier
-                        else:
-                            # Standard base room capacity fallback for dates without custom vendor overrides
-                            daily_price = rt.base_price_per_night
+                        if not alloc or (alloc.total_allocated - alloc.booked_count) < 1:
+                            room_available = False
+                            break
+                        daily_price = rt.base_price_per_night * alloc.rate_multiplier
                         avg_daily_price += daily_price
 
                     if room_available:
@@ -163,6 +174,7 @@ class HotelService:
     async def get_hotel_detail(
         db: AsyncSession, hotel_id: uuid.UUID, check_in: Optional[date] = None, check_out: Optional[date] = None
     ) -> PropertyDetailResponse:
+        HotelService._validate_stay_dates(check_in, check_out)
         stmt = (
             select(Property)
             .where(
@@ -191,9 +203,6 @@ class HotelService:
 
             if check_in and check_out:
                 stay_days = (check_out - check_in).days
-                if stay_days <= 0:
-                    stay_days = 1
-
                 allocations_by_date = {
                     alloc.allocation_date: alloc for alloc in rt.allocations if not alloc.is_closed
                 }

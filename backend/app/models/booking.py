@@ -1,6 +1,6 @@
 import enum
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import List, Optional, TYPE_CHECKING
 from decimal import Decimal
 from sqlalchemy import (
@@ -9,10 +9,13 @@ from sqlalchemy import (
     Numeric,
     Integer,
     Date,
+    DateTime,
     ForeignKey,
     Enum as SQLEnum,
     CheckConstraint,
     Index,
+    UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -76,7 +79,10 @@ class Reservation(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         default=PaymentStatus.UNPAID,
         nullable=False,
     )
-    idempotency_key: Mapped[Optional[str]] = mapped_column(String(100), unique=True, nullable=True)
+    payment_provider: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    payment_transaction_id: Mapped[Optional[str]] = mapped_column(String(120), nullable=True, index=True)
+    idempotency_key: Mapped[Optional[str]] = mapped_column(String(100), index=True, nullable=True)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
 
     # Dates & Stay Information
     check_in_date: Mapped[date] = mapped_column(Date, nullable=False)
@@ -111,7 +117,20 @@ class Reservation(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         CheckConstraint("total_nights > 0", name="chk_total_nights_positive"),
         CheckConstraint("guest_count > 0", name="chk_guest_count_positive"),
         CheckConstraint("check_out_date > check_in_date", name="chk_checkout_gt_checkin"),
+        CheckConstraint("room_subtotal >= 0", name="chk_room_subtotal_non_negative"),
+        CheckConstraint("guide_subtotal >= 0", name="chk_guide_subtotal_non_negative"),
+        CheckConstraint("platform_fee >= 0", name="chk_platform_fee_non_negative"),
+        CheckConstraint("tax_amount >= 0", name="chk_tax_amount_non_negative"),
         CheckConstraint("total_amount >= 0", name="chk_total_amount_non_negative"),
+        UniqueConstraint("user_id", "idempotency_key", name="uq_reservations_user_idempotency"),
+        Index(
+            "uq_reservations_provider_tx",
+            "payment_provider",
+            "payment_transaction_id",
+            unique=True,
+            sqlite_where=text("payment_transaction_id IS NOT NULL"),
+            postgresql_where=text("payment_transaction_id IS NOT NULL"),
+        ),
         Index("ix_reservations_user_status", "user_id", "status"),
         Index("ix_reservations_property_created", "property_id", "created_at"),
     )
@@ -151,6 +170,10 @@ class GuideBookingItem(Base, UUIDPrimaryKeyMixin):
     duration_days: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     daily_rate: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     total_guide_fee: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    guide_status: Mapped[str] = mapped_column(String(32), default="ASSIGNED", nullable=False)
+    substitution_deadline_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     special_requirements: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     # Relationships

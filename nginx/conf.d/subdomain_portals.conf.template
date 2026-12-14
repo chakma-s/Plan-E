@@ -1,0 +1,41 @@
+# Production Multi-Origin Subdomain Isolation Template (E3-08)
+# Mount/include in /etc/nginx/conf.d/ when DNS records exist for consumer., vendor., admin.
+
+server {
+    listen 443 ssl http2;
+    server_name consumer.plane.example;
+
+    ssl_certificate /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    include /etc/nginx/conf.d/security_headers.conf;
+
+    location /api/ { proxy_pass http://fastapi_backend/api/; }
+    location /assets/ { root /usr/share/nginx/html; try_files $uri =404; }
+    location / { root /usr/share/nginx/html/consumer; index index.html; try_files $uri $uri/ /index.html; }
+}
+
+server {
+    listen 443 ssl http2;
+    server_name vendor.plane.example;
+
+    ssl_certificate /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    include /etc/nginx/conf.d/security_headers.conf;
+
+    location /api/ { proxy_pass http://fastapi_backend/api/; }
+    location /assets/ { root /usr/share/nginx/html; try_files $uri =404; }
+    location / { root /usr/share/nginx/html/vendor; index index.html; try_files $uri $uri/ /index.html; }
+}
+
+server {
+    listen 443 ssl http2;
+    server_name admin.plane.example;
+
+    ssl_certificate /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    include /etc/nginx/conf.d/security_headers.conf;
+
+    location /api/ { proxy_pass http://fastapi_backend/api/; }
+    location /assets/ { root /usr/share/nginx/html; try_files $uri =404; }
+    location / { root /usr/share/nginx/html/admin; index index.html; try_files $uri $uri/ /index.html; }
+}

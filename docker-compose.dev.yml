@@ -1,0 +1,11 @@
+# Development-only Compose override enabling sample seed data.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+services:
+  db:
+    volumes:
+      - ./backend/sql/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+
+  api:
+    environment:
+      - ENVIRONMENT=development
+      - AUTO_SEED_DEMO_DATA=true

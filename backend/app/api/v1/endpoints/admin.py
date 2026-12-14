@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import date, timedelta
 from typing import List, Optional
@@ -7,14 +8,17 @@ from sqlalchemy import select, func, or_
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import get_db
+from app.core.database import escape_like_pattern, get_db
 from app.api.deps import get_current_active_admin
 from app.models.user import User, VendorProfile
 from app.models.property import Property, PropertyType
 from app.models.room import RoomType, RoomAllocation
 from app.models.guide import LocalGuide
+from app.models.audit import AuditLog
 from app.models.booking import Reservation, BookingStatus
+from app.schemas.booking import AdminBookingOverrideRequest
 from app.schemas.common import APIResponse
+from app.services.booking_service import BookingService
 from app.schemas.property import PropertyCreate, PropertyUpdate
 from app.schemas.room import RoomTypeBase, RoomTypeUpdate
 
@@ -93,6 +97,27 @@ async def toggle_guide_verification(
     )
 
 
+@router.patch("/vendors/{vendor_id}/verify", response_model=APIResponse[dict])
+async def toggle_vendor_verification(
+    vendor_id: uuid.UUID,
+    is_verified: bool,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_admin),
+):
+    """Approve or revoke a VendorProfile's verification status."""
+    stmt = select(VendorProfile).where(VendorProfile.id == vendor_id)
+    res = await db.execute(stmt)
+    vendor = res.scalar_one_or_none()
+    if not vendor:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vendor profile not found.")
+    vendor.is_verified = is_verified
+    await db.commit()
+    return APIResponse(
+        message=f"Vendor verification status updated to {is_verified}.",
+        data={"vendor_id": str(vendor.id), "is_verified": vendor.is_verified},
+    )
+
+
 # =============================================================================
 # 3. ADMIN PROPERTY INVENTORY CRUD (HOTELS & RESORTS)
 # =============================================================================
@@ -100,8 +125,10 @@ async def toggle_guide_verification(
 @router.get("/properties", response_model=APIResponse[List[dict]])
 async def list_admin_properties(
     property_type: Optional[PropertyType] = Query(None),
-    search: Optional[str] = Query(None),
+    search: Optional[str] = Query(None, max_length=120),
     is_published: Optional[bool] = Query(None),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_admin),
 ):
@@ -116,17 +143,17 @@ async def list_admin_properties(
     if is_published is not None:
         stmt = stmt.where(Property.is_published == is_published)
     if search:
-        search_term = f"%{search.strip()}%"
+        search_term = f"%{escape_like_pattern(search.strip())}%"
         stmt = stmt.where(
             or_(
-                Property.name.ilike(search_term),
-                Property.city.ilike(search_term),
-                Property.country.ilike(search_term),
-                Property.tagline.ilike(search_term),
+                Property.name.ilike(search_term, escape="\\"),
+                Property.city.ilike(search_term, escape="\\"),
+                Property.country.ilike(search_term, escape="\\"),
+                Property.tagline.ilike(search_term, escape="\\"),
             )
         )
 
-    stmt = stmt.order_by(Property.created_at.desc())
+    stmt = stmt.order_by(Property.created_at.desc()).offset(offset).limit(limit)
     res = await db.execute(stmt)
     properties = res.scalars().all()
 
@@ -274,8 +301,18 @@ async def create_admin_property(
                 detail="No vendor profile exists in the system to assign this property to.",
             )
         vendor_id = v_profile.id
+    else:
+        v_exists = (
+            await db.execute(select(VendorProfile.id).where(VendorProfile.id == vendor_id))
+        ).scalar_one_or_none()
+        if not v_exists:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Specified vendor profile not found.",
+            )
 
-    slug = prop_in.name.lower().replace(" ", "-").replace("&", "and")
+    raw_slug = prop_in.name.lower().replace("&", "and")
+    slug = re.sub(r"[^a-z0-9]+", "-", raw_slug).strip("-") or f"property-{uuid.uuid4().hex[:6]}"
     existing_slug = await db.execute(select(Property).where(Property.slug == slug))
     if existing_slug.scalar_one_or_none():
         slug = f"{slug}-{uuid.uuid4().hex[:6]}"
@@ -541,3 +578,98 @@ async def delete_admin_room(
             message=f"Room '{room.name}' deactivated successfully.",
             data={"id": str(room_id), "is_active": False},
         )
+
+
+# =============================================================================
+# 4. RESERVATION OVERRIDES & IMMUTABLE AUDIT LOGS
+# =============================================================================
+
+@router.get("/bookings", response_model=APIResponse[list])
+async def list_admin_bookings(
+    status_filter: Optional[BookingStatus] = Query(None),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_admin),
+):
+    """List platform reservations for administrative inspection & support."""
+    stmt = (
+        select(Reservation)
+        .options(
+            selectinload(Reservation.property),
+            selectinload(Reservation.user),
+        )
+        .order_by(Reservation.created_at.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    if status_filter is not None:
+        stmt = stmt.where(Reservation.status == status_filter)
+    rows = (await db.execute(stmt)).scalars().all()
+    payload = [
+        {
+            "id": str(r.id),
+            "reservation_code": r.reservation_code,
+            "user_id": str(r.user_id),
+            "user_email": r.user.email if r.user else None,
+            "property_id": str(r.property_id),
+            "property_name": r.property.name if r.property else None,
+            "status": r.status.value,
+            "payment_status": r.payment_status.value,
+            "total_amount": float(r.total_amount),
+            "currency": r.currency,
+            "check_in_date": r.check_in_date.isoformat(),
+            "check_out_date": r.check_out_date.isoformat(),
+        }
+        for r in rows
+    ]
+    return APIResponse(data=payload)
+
+
+@router.post("/bookings/{reservation_id}/override", response_model=APIResponse[dict])
+async def override_admin_booking(
+    reservation_id: uuid.UUID,
+    override_in: AdminBookingOverrideRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_admin),
+):
+    """Apply an audited reservation status/refund override."""
+    result = await BookingService.admin_override_reservation(db, current_user, reservation_id, override_in)
+    return APIResponse(
+        message="Reservation override applied and logged.",
+        data={
+            "audit_log_id": result["audit_log_id"],
+            "reservation": result["reservation"].model_dump(mode="json"),
+        },
+    )
+
+
+@router.get("/audit-logs", response_model=APIResponse[list])
+async def list_audit_logs(
+    action: Optional[str] = Query(None, max_length=64),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_admin),
+):
+    """Inspect immutable administrative audit logs."""
+    stmt = select(AuditLog).order_by(AuditLog.created_at.desc()).limit(limit).offset(offset)
+    if action:
+        stmt = stmt.where(AuditLog.action == action.strip().upper())
+    logs = (await db.execute(stmt)).scalars().all()
+    return APIResponse(
+        data=[
+            {
+                "id": str(log.id),
+                "actor_user_id": str(log.actor_user_id) if log.actor_user_id else None,
+                "action": log.action,
+                "target_type": log.target_type,
+                "target_id": log.target_id,
+                "reason": log.reason,
+                "before_state": log.before_state,
+                "after_state": log.after_state,
+                "created_at": log.created_at.isoformat() if log.created_at else None,
+            }
+            for log in logs
+        ]
+    )

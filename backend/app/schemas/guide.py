@@ -20,8 +20,7 @@ class LocalGuideBase(BaseModel):
 
 
 class LocalGuideCreate(LocalGuideBase):
-    user_id: Optional[uuid.UUID] = None
-    vendor_id: Optional[uuid.UUID] = None
+    pass
 
 
 class LocalGuideSummary(BaseModel):

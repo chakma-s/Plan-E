@@ -1,4 +1,5 @@
 import asyncio
+import os
 import uuid
 from datetime import date, timedelta
 from decimal import Decimal
@@ -22,8 +23,9 @@ from app.models import (
 
 
 async def init_db(db: AsyncSession):
-    # 1. Users
-    pw_hash = get_password_hash("Password123!")
+    # 1. Users (seeded password configurable via env, restricted strictly to local dev/testing)
+    seed_pw = os.getenv("SEED_DEMO_PASSWORD") or "Password123!"
+    pw_hash = get_password_hash(seed_pw)
 
     admin_user = User(
         id=uuid.UUID("a0000000-0000-0000-0000-000000000001"),

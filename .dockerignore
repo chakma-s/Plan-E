@@ -1,0 +1,43 @@
+# Git & Agent Metadata
+.git/
+.gitignore
+.agents/
+
+# Mobile App (Phase 2 / Out of scope for Web+API container)
+mobile_app/
+
+# Docs, Scripts, Nginx (separate service)
+docs/
+nginx/
+scripts/
+*.md
+
+# Local Environments & Secrets
+.env
+.env.*
+!.env.example
+env/
+venv/
+.venv/
+
+# Python Caches & Test Suites
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+**/.pytest_cache/
+.coverage
+htmlcov/
+backend/tests/
+
+# Local SQLite Databases (production uses managed PostgreSQL)
+*.db
+*.sqlite
+*.sqlite3
+backend/plane.db
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store

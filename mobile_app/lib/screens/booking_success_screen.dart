@@ -12,6 +12,8 @@ class BookingSuccessScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasGuide = reservation.guideName != null;
+    final isConfirmed = reservation.status.toUpperCase() == 'CONFIRMED';
+    final isPaid = reservation.paymentStatus.toUpperCase() == 'PAID';
 
     return Scaffold(
       body: SafeArea(
@@ -20,24 +22,31 @@ class BookingSuccessScreen extends StatelessWidget {
           child: Column(
             children: [
               const SizedBox(height: 20),
-              // Success Badge
+              // Status Badge
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: AppTheme.success.withOpacity(0.12),
+                  color: (isConfirmed ? AppTheme.success : AppTheme.guideGold).withOpacity(0.12),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.check_circle, color: AppTheme.success, size: 64),
+                child: Icon(
+                  isConfirmed ? Icons.check_circle : Icons.schedule,
+                  color: isConfirmed ? AppTheme.success : AppTheme.guideGold,
+                  size: 64,
+                ),
               ),
               const SizedBox(height: 16),
-              const Text(
-                "Reservation Confirmed!",
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
+              Text(
+                isConfirmed ? "Reservation Confirmed!" : "Reservation ${reservation.status}",
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
               ),
               const SizedBox(height: 6),
-              const Text(
-                "Your room allocation has been atomically secured.",
-                style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+              Text(
+                isConfirmed
+                    ? "Your room allocation has been atomically secured."
+                    : "Your inventory hold is reserved (Payment status: ${reservation.paymentStatus}).",
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
               ),
               const SizedBox(height: 24),
 
@@ -91,7 +100,13 @@ class BookingSuccessScreen extends StatelessWidget {
                     const Divider(height: 20),
                     _buildRow(context, "Dates", "${reservation.checkInDate} → ${reservation.checkOutDate}"),
                     const Divider(height: 20),
-                    _buildRow(context, "Total Paid", "\$${reservation.totalAmount.toStringAsFixed(2)} USD"),
+                    _buildRow(context, "Status", "${reservation.status} (${reservation.paymentStatus})"),
+                    const Divider(height: 20),
+                    _buildRow(
+                      context,
+                      isPaid ? "Total Paid" : "Amount Due",
+                      formatCurrency(reservation.totalAmount, reservation.currency),
+                    ),
                   ],
                 ),
               ),

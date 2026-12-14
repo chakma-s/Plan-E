@@ -1,0 +1,502 @@
+html,
+body {
+  height: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+header {
+  padding-top: max(env(safe-area-inset-top, 0px), 0px);
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.active-tab {
+  box-shadow: 0 4px 14px 0 rgba(74, 6, 46, 0.45);
+}
+
+.leaflet-pane {
+  z-index: 10 !important;
+}
+
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 11 !important;
+}
+
+.custom-map-pin {
+  background: none;
+  border: none;
+}
+
+/* Sleek scrollbar matching locked layout */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.35);
+  border-radius: 9999px;
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+.scroll-contained {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+@keyframes splashProgress {
+  0% {
+    transform: translateX(-100%);
+    width: 30%;
+  }
+
+  50% {
+    transform: translateX(50%);
+    width: 60%;
+  }
+
+  100% {
+    transform: translateX(200%);
+    width: 30%;
+  }
+}
+
+.splash-progress-bar {
+  animation: splashProgress 1.4s ease-in-out infinite;
+}
+
+.theme-transitioning,
+.theme-transitioning *,
+.theme-transitioning *::before,
+.theme-transitioning *::after {
+  transition: none !important;
+}
+
+/* =========================================================================
+   PLAN-E AUTHENTIC ARCHITECTURAL DESIGN (INVERTED/OPTIMIZED FOR LIGHT THEME)
+   Modeled directly on the Dark Theme search ribbon:
+   - Outer Container: Pure white card (#ffffff) with crisp 1px border (#cbd5e1)
+   - Inner Segment Pills: Inset surface (#f8fafc) with subtle 1px border (#cbd5e1)
+   - Active View Toggle: Crisp high-contrast border and highlighted background
+   - Typography: Slate-900 (#0f172a) text, Slate-700 (#334155) icons, Slate-500 (#64748b) placeholder
+   - Authentic Brand Accents: Deep luxury plum brand (#4A062e)
+   - Dark theme strictly preserved without any alteration.
+   ========================================================================= */
+
+/* 1. Search Bar Container (Exact Mirror of Dark Theme, Inverted for Light) */
+html:not(.dark) #searchBarContainer {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 16px !important;
+  padding: 8px 12px !important;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.03) !important;
+}
+
+html:not(.dark) #desktopSearchRibbon {
+  gap: 10px !important;
+}
+
+/* Inner Segment Pills (Mirroring #1a1a1a with #333 border from dark theme) */
+html:not(.dark) #desktopSearchRibbon > div,
+html:not(.dark) #desktopSearchRibbon > button {
+  background-color: #f8fafc !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 12px !important;
+  color: #0f172a !important;
+  font-weight: 600 !important;
+  transition: all 0.15s ease-in-out !important;
+}
+
+/* Seamless Search Input (No inner rectangular box, keeps clean text strings) */
+html:not(.dark) #desktopSearchRibbon input,
+html:not(.dark) #mobileSearchRibbon input,
+html:not(.dark) #searchBarContainer input,
+html:not(.dark) #destinationInputDesktop,
+html:not(.dark) #destinationInput {
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #0f172a !important;
+  font-weight: 600 !important;
+  padding: 0 !important;
+}
+
+html:not(.dark) #desktopSearchRibbon input:focus,
+html:not(.dark) #mobileSearchRibbon input:focus,
+html:not(.dark) #searchBarContainer input:focus {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html:not(.dark) #desktopSearchRibbon input::placeholder,
+html:not(.dark) #mobileSearchRibbon input::placeholder {
+  color: #64748b !important;
+  font-weight: 500 !important;
+}
+
+html:not(.dark) #desktopSearchRibbon > div i,
+html:not(.dark) #desktopSearchRibbon > button i {
+  color: #334155 !important;
+}
+
+html:not(.dark) #desktopSearchRibbon > button:hover {
+  background-color: #ffffff !important;
+  border-color: #94a3b8 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06) !important;
+}
+
+html:not(.dark) #desktopSearchRibbon > div:focus-within {
+  background-color: #ffffff !important;
+  border-color: #4A062e !important;
+  box-shadow: 0 0 0 2px rgba(74, 6, 46, 0.12) !important;
+}
+
+/* View Toggle Button: Inactive state (Showing "Map") */
+html:not(.dark) #mapToggleBtnDesktop {
+  background-color: #f8fafc !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+/* View Toggle Button: Active state (Showing "List" with highlighted border like Dark Theme) */
+html:not(.dark) #mapToggleBtnDesktop.bg-slate-200,
+html:not(.dark) #mapToggleBtn.bg-slate-200 {
+  background-color: #0f172a !important;
+  border: 1.5px solid #0f172a !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15) !important;
+}
+
+html:not(.dark) #mapToggleBtnDesktop.bg-slate-200 i,
+html:not(.dark) #mapToggleBtnDesktop.bg-slate-200 span,
+html:not(.dark) #mapToggleBtn.bg-slate-200 i,
+html:not(.dark) #mapToggleBtn.bg-slate-200 span {
+  color: #ffffff !important;
+}
+
+html:not(.dark) #mapToggleBtnDesktop.bg-slate-200:hover,
+html:not(.dark) #mapToggleBtn.bg-slate-200:hover {
+  background-color: #1e293b !important;
+  border-color: #1e293b !important;
+}
+
+/* Mobile Search Ribbon */
+html:not(.dark) #mobileSearchRibbon {
+  gap: 6px !important;
+}
+
+html:not(.dark) #mobileSearchRibbon > div {
+  background-color: #f8fafc !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 10px !important;
+  color: #0f172a !important;
+  margin-bottom: 6px !important;
+}
+
+html:not(.dark) #mobileSearchRibbon input {
+  color: #0f172a !important;
+  font-weight: 600 !important;
+}
+
+html:not(.dark) #mobileSearchRibbon input::placeholder {
+  color: #64748b !important;
+  font-weight: 500 !important;
+}
+
+html:not(.dark) #mobileSearchRibbon button {
+  background-color: #f8fafc !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 10px !important;
+  color: #0f172a !important;
+  font-weight: 600 !important;
+}
+
+html:not(.dark) #mobileSearchRibbon button:hover {
+  background-color: #ffffff !important;
+  border-color: #94a3b8 !important;
+}
+
+/* 2. Journey Segmented Switcher */
+html:not(.dark) #desktopJourneySwitcher,
+html:not(.dark) #mobileJourneySwitcherRow {
+  border: 1px solid #cbd5e1 !important;
+  background-color: #f1f5f9 !important;
+  border-radius: 16px !important;
+  padding: 4px !important;
+}
+
+html:not(.dark) #desktopJourneySwitcher button.active-tab,
+html:not(.dark) #mobileJourneySwitcherRow button.active-tab {
+  background-color: #4A062e !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  box-shadow: 0 1px 3px rgba(74, 6, 46, 0.25) !important;
+}
+
+html:not(.dark) #desktopJourneySwitcher button:not(.active-tab),
+html:not(.dark) #mobileJourneySwitcherRow button:not(.active-tab) {
+  color: #475569 !important;
+}
+
+html:not(.dark) #desktopJourneySwitcher button:not(.active-tab):hover,
+html:not(.dark) #mobileJourneySwitcherRow button:not(.active-tab):hover {
+  color: #0f172a !important;
+  background-color: #ffffff !important;
+}
+
+/* 3. Outer Component & Section Boundaries */
+html:not(.dark) header {
+  border-bottom: 1px solid #e2e8f0 !important;
+  background-color: rgba(255, 255, 255, 0.95) !important;
+}
+
+html:not(.dark) .property-card {
+  border: 1.5px solid #cbd5e1 !important;
+  background-color: #ffffff !important;
+  border-radius: 16px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+}
+
+html:not(.dark) .property-card:hover {
+  border-color: #94a3b8 !important;
+  box-shadow: 0 6px 16px -2px rgba(0, 0, 0, 0.08) !important;
+}
+
+html:not(.dark) #mapViewContainer {
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 16px !important;
+}
+
+html:not(.dark) #bottomNav {
+  border-top: 1px solid #e2e8f0 !important;
+  background-color: rgba(255, 255, 255, 0.95) !important;
+}
+
+/* Modals & Dialog Containers */
+html:not(.dark) #propertyDetailModal > div,
+html:not(.dark) #checkoutModal > div,
+html:not(.dark) #voucherModal > div,
+html:not(.dark) #itineraryModal > div,
+html:not(.dark) #filtersModal > div,
+html:not(.dark) #guideModal > div,
+html:not(.dark) #authModal > div,
+html:not(.dark) #reviewModal > div,
+html:not(.dark) #successModal > div,
+html:not(.dark) #lightboxModal > div {
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Room Cards inside Detail Modal */
+html:not(.dark) #detailRoomsList > div {
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+}
+
+html:not(.dark) #detailRoomsList > div:hover {
+  border-color: #94a3b8 !important;
+}
+
+/* 4. Action Buttons & Badges (Matching Plan-E Brand Identity) */
+html:not(.dark) .property-card button.bg-brand,
+html:not(.dark) #detailStickyBar button.bg-brand,
+html:not(.dark) #checkoutModal button[type="submit"] {
+  background-color: #4A062e !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 6px rgba(74, 6, 46, 0.25) !important;
+}
+
+html:not(.dark) .property-card button.bg-brand:hover,
+html:not(.dark) #detailStickyBar button.bg-brand:hover,
+html:not(.dark) #checkoutModal button[type="submit"]:hover {
+  background-color: #66093F !important;
+}
+
+/* Secondary Action "Show on Map" */
+html:not(.dark) .property-card button:not(.bg-brand) {
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  background-color: #ffffff !important;
+}
+
+html:not(.dark) .property-card button:not(.bg-brand):hover {
+  background-color: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+}
+
+/* Instant Booking Badges */
+html:not(.dark) .property-card span.bg-brand {
+  background-color: #4A062e !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Bottom-Right Nightly Price Badge */
+html:not(.dark) .property-card span.bg-black\/75 {
+  background-color: rgba(0, 0, 0, 0.75) !important;
+  color: #ffffff !important;
+}
+
+/* Amenity Chips */
+html:not(.dark) .property-card span.bg-slate-100 {
+  border: 1px solid #e2e8f0 !important;
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+}
+
+/* Card Inner Hairline Divider */
+html:not(.dark) .property-card .border-t {
+  border-top: 1px solid #f1f5f9 !important;
+}
+
+/* Header Action Buttons */
+html:not(.dark) #desktopTripsBtn,
+html:not(.dark) #authHeaderBtn,
+html:not(.dark) header button {
+  border: 1px solid #cbd5e1 !important;
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+html:not(.dark) #desktopTripsBtn:hover,
+html:not(.dark) #authHeaderBtn:hover,
+html:not(.dark) header button:hover {
+  border-color: #94a3b8 !important;
+  background-color: #ffffff !important;
+}
+
+/* Map View Inner Controls */
+html:not(.dark) #mapViewContainer > div:first-child {
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+html:not(.dark) #mapViewContainer button,
+html:not(.dark) #mapViewContainer label {
+  border: 1px solid #cbd5e1 !important;
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+html:not(.dark) #mapViewContainer button:hover {
+  border-color: #94a3b8 !important;
+  background-color: #ffffff !important;
+}
+
+/* Modal Inner Headers & Dividers */
+html:not(.dark) #propertyDetailModal .border-b,
+html:not(.dark) #checkoutModal .border-b,
+html:not(.dark) #voucherModal .border-b,
+html:not(.dark) #itineraryModal .border-b,
+html:not(.dark) #filtersModal .border-b,
+html:not(.dark) #guideModal .border-b,
+html:not(.dark) #authModal .border-b,
+html:not(.dark) #reviewModal .border-b {
+  border-color: #e2e8f0 !important;
+}
+
+html:not(.dark) #detailStickyBar {
+  border-top: 1px solid #e2e8f0 !important;
+}
+
+/* Modal Form Controls */
+html:not(.dark) input:not([type="checkbox"]):not([type="radio"]):not(#destinationInputDesktop):not(#destinationInput),
+html:not(.dark) select,
+html:not(.dark) textarea {
+  border: 1px solid #cbd5e1 !important;
+}
+
+html:not(.dark) input:not(#destinationInputDesktop):not(#destinationInput):focus,
+html:not(.dark) select:focus,
+html:not(.dark) textarea:focus {
+  border-color: #4A062e !important;
+  box-shadow: 0 0 0 2px rgba(74, 6, 46, 0.15) !important;
+}
+
+/* Strict seamless search input (Zero inner border boxes, keeps clean text strings) */
+html:not(.dark) #searchBarContainer input,
+html:not(.dark) #desktopSearchRibbon input,
+html:not(.dark) #mobileSearchRibbon input,
+html:not(.dark) #destinationInputDesktop,
+html:not(.dark) #destinationInput {
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* My Trips Section */
+html:not(.dark) #tripsListContainer > div {
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+}
+
+html:not(.dark) #tripsListContainer > div:hover {
+  border-color: #94a3b8 !important;
+}
+
+html:not(.dark) #tripsListContainer .border-t {
+  border-top: 1px solid #f1f5f9 !important;
+}
+
+
+
+/* Official Printable Voucher Stylesheet */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  #voucherModal,
+  #voucherModal * {
+    visibility: visible !important;
+  }
+
+  #voucherModal {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    background: white !important;
+    color: black !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    backdrop-filter: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
+
+.map-pin-hotel { background-color: #4f46e5; }
+.map-pin-resort { background-color: #0d9488; }
+.map-popup-card { min-width: 170px; }
+.map-popup-img { height: 85px; width: 100%; object-fit: cover; border-radius: 8px; margin-bottom: 6px; }
+.map-popup-title { font-weight: 700; font-size: 12px; line-height: 1.2; margin-bottom: 2px; }
+.map-popup-meta { font-size: 11px; color: #64748b; margin-bottom: 4px; }
+.map-popup-price { font-weight: 800; font-size: 12px; margin-bottom: 6px; }
+.map-popup-price-hotel { color: #4f46e5; }
+.map-popup-price-resort { color: #0d9488; }
+.map-popup-btn { width: 100%; background-color: #0f172a; color: #ffffff; padding: 5px 0; border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer; border: none; }

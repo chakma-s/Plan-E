@@ -2,11 +2,18 @@ import uuid
 from datetime import date, time, datetime
 from typing import List, Optional, Union
 from decimal import Decimal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.models.property import PropertyType
 from app.schemas.room import RoomTypeResponse
 from app.schemas.guide import LocalGuideSummary
+
+
+def _validate_http_url(url: str) -> str:
+    cleaned = url.strip()
+    if not cleaned.lower().startswith(("http://", "https://")):
+        raise ValueError("Image URL must use http:// or https:// scheme.")
+    return cleaned
 
 
 class PropertyBase(BaseModel):
@@ -18,9 +25,9 @@ class PropertyBase(BaseModel):
     state: Optional[str] = None
     country: str
     postal_code: Optional[str] = None
-    latitude: Decimal
-    longitude: Decimal
-    star_rating: Decimal = Decimal("4.0")
+    latitude: Decimal = Field(..., ge=Decimal("-90.0"), le=Decimal("90.0"))
+    longitude: Decimal = Field(..., ge=Decimal("-180.0"), le=Decimal("180.0"))
+    star_rating: Decimal = Field(default=Decimal("4.0"), ge=Decimal("0.0"), le=Decimal("5.0"))
     cover_image_url: str
     gallery_images: List[str] = Field(default_factory=list)
     amenities: List[str] = Field(default_factory=list)
@@ -28,6 +35,16 @@ class PropertyBase(BaseModel):
     check_out_time: time = time(11, 0, 0)
     cancellation_policy: str = "Free cancellation up to 48 hours before check-in."
     is_published: bool = True
+
+    @field_validator("cover_image_url")
+    @classmethod
+    def _check_cover_url(cls, v: str) -> str:
+        return _validate_http_url(v)
+
+    @field_validator("gallery_images")
+    @classmethod
+    def _check_gallery_urls(cls, items: List[str]) -> List[str]:
+        return [_validate_http_url(u) for u in items]
 
 
 
@@ -41,9 +58,9 @@ class PropertyUpdate(BaseModel):
     state: Optional[str] = None
     country: Optional[str] = None
     postal_code: Optional[str] = None
-    latitude: Optional[Decimal] = None
-    longitude: Optional[Decimal] = None
-    star_rating: Optional[Decimal] = None
+    latitude: Optional[Decimal] = Field(default=None, ge=Decimal("-90.0"), le=Decimal("90.0"))
+    longitude: Optional[Decimal] = Field(default=None, ge=Decimal("-180.0"), le=Decimal("180.0"))
+    star_rating: Optional[Decimal] = Field(default=None, ge=Decimal("0.0"), le=Decimal("5.0"))
     cover_image_url: Optional[str] = None
     gallery_images: Optional[List[str]] = None
     amenities: Optional[List[str]] = None
@@ -51,6 +68,16 @@ class PropertyUpdate(BaseModel):
     check_out_time: Optional[time] = None
     cancellation_policy: Optional[str] = None
     is_published: Optional[bool] = None
+
+    @field_validator("cover_image_url")
+    @classmethod
+    def _check_cover_url(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_http_url(v) if v is not None else None
+
+    @field_validator("gallery_images")
+    @classmethod
+    def _check_gallery_urls(cls, items: Optional[List[str]]) -> Optional[List[str]]:
+        return [_validate_http_url(u) for u in items] if items is not None else None
 
 class PropertyCreate(PropertyBase):
     property_type: PropertyType
@@ -61,20 +88,20 @@ class PropertyCreate(PropertyBase):
 # 1. HOTEL-SPECIFIC SCHEMAS (Transactional & Velocity Focused)
 # -----------------------------------------------------------------------------
 class HotelSearchParams(BaseModel):
-    city: Optional[str] = None
+    city: Optional[str] = Field(default=None, max_length=120)
     check_in: Optional[date] = None
     check_out: Optional[date] = None
-    guests: int = 1
-    min_lat: Optional[Decimal] = None
-    max_lat: Optional[Decimal] = None
-    min_lon: Optional[Decimal] = None
-    max_lon: Optional[Decimal] = None
-    min_price: Optional[Decimal] = None
-    max_price: Optional[Decimal] = None
-    min_rating: Optional[Decimal] = None
+    guests: int = Field(default=1, ge=1, le=50)
+    min_lat: Optional[Decimal] = Field(default=None, ge=Decimal("-90.0"), le=Decimal("90.0"))
+    max_lat: Optional[Decimal] = Field(default=None, ge=Decimal("-90.0"), le=Decimal("90.0"))
+    min_lon: Optional[Decimal] = Field(default=None, ge=Decimal("-180.0"), le=Decimal("180.0"))
+    max_lon: Optional[Decimal] = Field(default=None, ge=Decimal("-180.0"), le=Decimal("180.0"))
+    min_price: Optional[Decimal] = Field(default=None, ge=Decimal("0"))
+    max_price: Optional[Decimal] = Field(default=None, ge=Decimal("0"))
+    min_rating: Optional[Decimal] = Field(default=None, ge=Decimal("0"), le=Decimal("5.0"))
     sort_by: str = "recommended"  # price_asc, price_desc, rating_desc, distance
-    page: int = 1
-    page_size: int = 20
+    page: int = Field(default=1, ge=1)
+    page_size: int = Field(default=20, ge=1, le=100)
 
 
 class HotelCardResponse(BaseModel):
@@ -85,8 +112,8 @@ class HotelCardResponse(BaseModel):
     slug: str
     city: str
     address: str
-    latitude: Decimal
-    longitude: Decimal
+    latitude: Decimal = Field(..., ge=Decimal("-90.0"), le=Decimal("90.0"))
+    longitude: Decimal = Field(..., ge=Decimal("-180.0"), le=Decimal("180.0"))
     star_rating: Decimal
     review_score: Decimal
     review_count: int
@@ -103,19 +130,19 @@ class HotelCardResponse(BaseModel):
 # 2. RESORT-SPECIFIC SCHEMAS (Immersive Vacation + Local Guide Bundles)
 # -----------------------------------------------------------------------------
 class ResortSearchParams(BaseModel):
-    destination: Optional[str] = None
+    destination: Optional[str] = Field(default=None, max_length=120)
     check_in: Optional[date] = None
     check_out: Optional[date] = None
-    guests: int = 1
+    guests: int = Field(default=1, ge=1, le=50)
     amenities: Optional[List[str]] = None
-    min_lat: Optional[Decimal] = None
-    max_lat: Optional[Decimal] = None
-    min_lon: Optional[Decimal] = None
-    max_lon: Optional[Decimal] = None
+    min_lat: Optional[Decimal] = Field(default=None, ge=Decimal("-90.0"), le=Decimal("90.0"))
+    max_lat: Optional[Decimal] = Field(default=None, ge=Decimal("-90.0"), le=Decimal("90.0"))
+    min_lon: Optional[Decimal] = Field(default=None, ge=Decimal("-180.0"), le=Decimal("180.0"))
+    max_lon: Optional[Decimal] = Field(default=None, ge=Decimal("-180.0"), le=Decimal("180.0"))
     with_guides_only: bool = False
     sort_by: str = "featured"  # featured, price_asc, rating_desc
-    page: int = 1
-    page_size: int = 20
+    page: int = Field(default=1, ge=1)
+    page_size: int = Field(default=20, ge=1, le=100)
 
 
 
@@ -128,8 +155,8 @@ class ResortCardResponse(BaseModel):
     tagline: Optional[str] = None
     city: str
     country: str
-    latitude: Decimal
-    longitude: Decimal
+    latitude: Decimal = Field(..., ge=Decimal("-90.0"), le=Decimal("90.0"))
+    longitude: Decimal = Field(..., ge=Decimal("-180.0"), le=Decimal("180.0"))
     star_rating: Decimal
     review_score: Decimal
     review_count: int
@@ -160,8 +187,8 @@ class PropertyDetailResponse(BaseModel):
     state: Optional[str] = None
     country: str
     postal_code: Optional[str] = None
-    latitude: Decimal
-    longitude: Decimal
+    latitude: Decimal = Field(..., ge=Decimal("-90.0"), le=Decimal("90.0"))
+    longitude: Decimal = Field(..., ge=Decimal("-180.0"), le=Decimal("180.0"))
     star_rating: Decimal
     review_score: Decimal
     review_count: int

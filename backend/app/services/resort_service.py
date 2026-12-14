@@ -7,6 +7,7 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
 
+from app.core.database import escape_like_pattern
 from app.models.property import Property, PropertyType
 from app.models.room import RoomType, RoomAllocation
 from app.models.guide import LocalGuide, ResortGuideAssociation, GuideAvailability
@@ -26,7 +27,25 @@ class ResortService:
     """
 
     @staticmethod
+    def _validate_stay_dates(check_in: Optional[date], check_out: Optional[date]) -> Optional[int]:
+        if check_in and check_out:
+            stay_days = (check_out - check_in).days
+            if stay_days <= 0:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="check_out date must be after check_in date.",
+                )
+            if stay_days > 90:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Search date range cannot exceed 90 nights.",
+                )
+            return stay_days
+        return None
+
+    @staticmethod
     async def search_resorts(db: AsyncSession, params: ResortSearchParams) -> List[ResortCardResponse]:
+        ResortService._validate_stay_dates(params.check_in, params.check_out)
         query = select(Property).where(
             Property.property_type == PropertyType.RESORT,
             Property.is_published == True,
@@ -39,14 +58,14 @@ class ResortService:
 
         # 1. Destination / Keyword Filter
         if params.destination:
-            dest_filter = f"%{params.destination.strip().lower()}%"
+            dest_filter = f"%{escape_like_pattern(params.destination.strip().lower())}%"
             query = query.where(
                 or_(
-                    func.lower(Property.city).like(dest_filter),
-                    func.lower(Property.state).like(dest_filter),
-                    func.lower(Property.country).like(dest_filter),
-                    func.lower(Property.name).like(dest_filter),
-                    func.lower(Property.description).like(dest_filter),
+                    func.lower(Property.city).like(dest_filter, escape="\\"),
+                    func.lower(Property.state).like(dest_filter, escape="\\"),
+                    func.lower(Property.country).like(dest_filter, escape="\\"),
+                    func.lower(Property.name).like(dest_filter, escape="\\"),
+                    func.lower(Property.description).like(dest_filter, escape="\\"),
                 )
             )
 
@@ -162,6 +181,7 @@ class ResortService:
     async def get_resort_detail(
         db: AsyncSession, resort_id: uuid.UUID, check_in: Optional[date] = None, check_out: Optional[date] = None
     ) -> PropertyDetailResponse:
+        ResortService._validate_stay_dates(check_in, check_out)
         stmt = (
             select(Property)
             .where(
@@ -193,9 +213,6 @@ class ResortService:
 
             if check_in and check_out:
                 stay_days = (check_out - check_in).days
-                if stay_days <= 0:
-                    stay_days = 1
-
                 allocations_by_date = {
                     alloc.allocation_date: alloc for alloc in rt.allocations if not alloc.is_closed
                 }

@@ -1,0 +1,108 @@
+name: Plan-E Security & Regression CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  backend-sqlite:
+    name: Backend Suite (SQLite + Alembic)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          pip install -r requirements.txt -r requirements-dev.txt
+          alembic upgrade head
+          pytest tests/ -q --tb=short
+
+  backend-postgres-mvcc:
+    name: Backend MVCC & Concurrency (PostgreSQL 15 + Redis)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15.8-alpine
+        env:
+          POSTGRES_USER: plane_ci
+          POSTGRES_PASSWORD: plane_ci_password
+          POSTGRES_DB: plane_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U plane_ci -d plane_ci"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=3s
+          --health-retries=5
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Verify schema.sql + Alembic migrations on PostgreSQL 15
+        env:
+          PGPASSWORD: plane_ci_password
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          createdb -h 127.0.0.1 -U plane_ci plane_schema_check
+          psql -h 127.0.0.1 -U plane_ci -d plane_schema_check -v ON_ERROR_STOP=1 -f sql/schema.sql
+          pip install -r requirements.txt -r requirements-dev.txt
+          DATABASE_URL=postgresql+asyncpg://plane_ci:plane_ci_password@127.0.0.1:5432/plane_ci alembic upgrade head
+      - name: Run concurrency and full suite against PostgreSQL 15 MVCC
+        env:
+          TEST_DATABASE_URL: postgresql+asyncpg://plane_ci:plane_ci_password@127.0.0.1:5432/plane_ci
+          REDIS_URL: redis://127.0.0.1:6379/0
+        run: |
+          pytest tests/test_audit_remediation.py tests/test_bookings.py tests/test_rate_limit.py -q --tb=short
+
+  nginx-validation:
+    name: Nginx HTTP & TLS Configuration Syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate nginx.conf and nginx.tls.conf
+        run: |
+          mkdir -p /tmp/certs
+          openssl req -x509 -nodes -newkey rsa:2048 -keyout /tmp/certs/privkey.pem -out /tmp/certs/fullchain.pem -days 1 -subj "/CN=localhost"
+          docker run --rm \
+            -v "$PWD/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" \
+            -v "$PWD/nginx/conf.d:/etc/nginx/conf.d:ro" \
+            nginx:1.27-alpine nginx -t
+          docker run --rm \
+            -v "$PWD/nginx/nginx.tls.conf:/etc/nginx/nginx.conf:ro" \
+            -v "$PWD/nginx/conf.d:/etc/nginx/conf.d:ro" \
+            -v "/tmp/certs:/etc/nginx/certs:ro" \
+            nginx:1.27-alpine nginx -t
+
+  flutter-mobile:
+    name: Flutter Mobile & Web Checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: |
+          flutter pub get
+          flutter analyze
+          flutter test

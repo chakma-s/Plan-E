@@ -56,9 +56,25 @@ CREATE TABLE IF NOT EXISTS users (
     role user_role NOT NULL DEFAULT 'CUSTOMER',
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     is_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    token_version INT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS otp_verifications (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    target VARCHAR(255) NOT NULL,
+    channel VARCHAR(20) NOT NULL,
+    otp_code VARCHAR(128) NOT NULL,
+    purpose VARCHAR(50) NOT NULL DEFAULT 'login',
+    expires_at TIMESTAMPTZ NOT NULL,
+    is_used BOOLEAN NOT NULL DEFAULT FALSE,
+    attempts INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS ix_otp_verifications_target ON otp_verifications(target);
 
 CREATE TRIGGER set_timestamp_users
 BEFORE UPDATE ON users
@@ -240,7 +256,10 @@ CREATE TABLE IF NOT EXISTS reservations (
     booking_type booking_type NOT NULL,
     status booking_status NOT NULL DEFAULT 'PENDING',
     payment_status payment_status NOT NULL DEFAULT 'UNPAID',
-    idempotency_key VARCHAR(100) UNIQUE,
+    payment_provider VARCHAR(50),
+    payment_transaction_id VARCHAR(120),
+    idempotency_key VARCHAR(100),
+    expires_at TIMESTAMPTZ,
     check_in_date DATE NOT NULL,
     check_out_date DATE NOT NULL,
     total_nights INT NOT NULL CHECK (total_nights > 0),
@@ -254,8 +273,12 @@ CREATE TABLE IF NOT EXISTS reservations (
     special_requests TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT chk_checkin_checkout CHECK (check_out_date > check_in_date)
+    CONSTRAINT chk_checkin_checkout CHECK (check_out_date > check_in_date),
+    CONSTRAINT uq_reservations_user_idempotency UNIQUE (user_id, idempotency_key)
 );
+
+CREATE INDEX IF NOT EXISTS ix_reservations_expires_at ON reservations(expires_at);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_reservations_provider_tx ON reservations(payment_provider, payment_transaction_id) WHERE payment_transaction_id IS NOT NULL;
 
 CREATE TRIGGER set_timestamp_reservations
 BEFORE UPDATE ON reservations
@@ -286,6 +309,8 @@ CREATE TABLE IF NOT EXISTS guide_booking_items (
     duration_days INT NOT NULL DEFAULT 1 CHECK (duration_days > 0),
     daily_rate NUMERIC(10, 2) NOT NULL CHECK (daily_rate >= 0),
     total_guide_fee NUMERIC(10, 2) NOT NULL CHECK (total_guide_fee >= 0),
+    guide_status VARCHAR(32) NOT NULL DEFAULT 'ASSIGNED',
+    substitution_deadline_at TIMESTAMPTZ,
     special_requirements TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -309,8 +334,42 @@ CREATE TABLE IF NOT EXISTS reviews (
     CONSTRAINT chk_review_target CHECK (
         (target_type = 'PROPERTY' AND property_id IS NOT NULL AND guide_id IS NULL) OR
         (target_type = 'GUIDE' AND guide_id IS NOT NULL AND property_id IS NULL)
-    )
+    ),
+    CONSTRAINT uq_review_reservation_user_target UNIQUE (reservation_id, user_id, target_type)
 );
 
 CREATE INDEX IF NOT EXISTS idx_reviews_property ON reviews(property_id) WHERE property_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_reviews_guide ON reviews(guide_id) WHERE guide_id IS NOT NULL;
+
+-- ----------------------------------------------------------------------------
+-- 9. REGIONAL COMPLIANCE OVERRIDES (SHARED MULTI-WORKER STATE)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS regional_policy_overrides (
+    setting_key VARCHAR(32) PRIMARY KEY,
+    region_code VARCHAR(16) NOT NULL DEFAULT 'GLOBAL',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TRIGGER set_timestamp_regional_policy_overrides
+BEFORE UPDATE ON regional_policy_overrides
+FOR EACH ROW EXECUTE FUNCTION trigger_set_timestamp();
+
+-- ----------------------------------------------------------------------------
+-- 10. IMMUTABLE ADMIN & OPERATIONS AUDIT LOGS
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    actor_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    action VARCHAR(64) NOT NULL,
+    target_type VARCHAR(64) NOT NULL,
+    target_id VARCHAR(64) NOT NULL,
+    reason TEXT,
+    before_state JSONB,
+    after_state JSONB,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS ix_audit_logs_actor ON audit_logs(actor_user_id);
+CREATE INDEX IF NOT EXISTS ix_audit_logs_action ON audit_logs(action);
+CREATE INDEX IF NOT EXISTS ix_audit_logs_target ON audit_logs(target_id);

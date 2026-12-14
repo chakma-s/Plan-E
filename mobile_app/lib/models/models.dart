@@ -16,6 +16,27 @@ int _toInt(dynamic value, [int defaultValue = 0]) {
   return int.tryParse(value.toString()) ?? defaultValue;
 }
 
+String formatCurrency(double amount, String? currencyCode, {int decimals = 2}) {
+  final code = (currencyCode ?? '').trim().toUpperCase();
+  final formatted = amount.toStringAsFixed(decimals);
+  switch (code) {
+    case 'BDT':
+      return '৳$formatted BDT';
+    case 'EUR':
+      return '€$formatted EUR';
+    case 'GBP':
+      return '£$formatted GBP';
+    case 'INR':
+      return '₹$formatted INR';
+    case 'USD':
+      return '\$$formatted USD';
+    case '':
+      return formatted;
+    default:
+      return '$code $formatted';
+  }
+}
+
 class UserModel {
   final String id;
   final String email;
@@ -419,8 +440,8 @@ class ReservationModel {
       propertyName: json['property_name'] ?? '',
       propertyType: json['property_type'] ?? '',
       bookingType: json['booking_type'] ?? '',
-      status: json['status'] ?? 'CONFIRMED',
-      paymentStatus: json['payment_status'] ?? 'PAID',
+      status: json['status'] ?? 'PENDING',
+      paymentStatus: json['payment_status'] ?? 'UNPAID',
       checkInDate: json['check_in_date'] ?? '',
       checkOutDate: json['check_out_date'] ?? '',
       totalNights: _toInt(json['total_nights'], 1),
@@ -430,7 +451,7 @@ class ReservationModel {
       platformFee: _toDouble(json['platform_fee']),
       taxAmount: _toDouble(json['tax_amount']),
       totalAmount: _toDouble(json['total_amount']),
-      currency: json['currency'] ?? 'USD',
+      currency: json['currency'] ?? '',
       specialRequests: json['special_requests'],
       guideName: guideItem != null ? guideItem['guide_name'] : null,
       guidePhotoUrl: guideItem != null ? guideItem['guide_photo_url'] : null,

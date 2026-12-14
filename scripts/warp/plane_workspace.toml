@@ -1,0 +1,60 @@
+# PLAN-E 4-Pane Warp Tab Config (Windows Stable Channel)
+# Deploy to: %APPDATA%\warp\Warp\data\tab_configs\plane_workspace.toml
+# Launch URI: warp://tab_config/plane_workspace?new_window=true
+# Schema: Warp TabConfig (top-level: name, title, color; [[panes]]: split/leaf nodes; no leaf `title`)
+
+name = "PLAN-E Workspace"
+title = "PLAN-E Workspace"
+color = "cyan"
+
+[[panes]]
+id = "root"
+split = "horizontal"
+children = ["left_col", "right_col"]
+
+[[panes]]
+id = "left_col"
+split = "vertical"
+children = ["api_server", "test_runner"]
+
+[[panes]]
+id = "right_col"
+split = "vertical"
+children = ["health_probes", "git_docs"]
+
+[[panes]]
+id = "api_server"
+type = "terminal"
+directory = 'C:\Users\cshan\Desktop\PLAN-E\backend'
+commands = [
+  "Write-Host '=== PLAN-E API (8000) ===' -ForegroundColor Cyan",
+  "python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload",
+]
+is_focused = true
+
+[[panes]]
+id = "test_runner"
+type = "terminal"
+directory = 'C:\Users\cshan\Desktop\PLAN-E\backend'
+commands = [
+  "Write-Host '=== PLAN-E Pytest ===' -ForegroundColor Cyan",
+  "python -m pytest tests/ -v",
+]
+
+[[panes]]
+id = "health_probes"
+type = "terminal"
+directory = 'C:\Users\cshan\Desktop\PLAN-E'
+commands = [
+  "Write-Host '=== PLAN-E Health & Probes ===' -ForegroundColor Cyan",
+  "powershell -NoExit -Command \"Write-Host 'Ready for /health and E2E curl probes'\"",
+]
+
+[[panes]]
+id = "git_docs"
+type = "terminal"
+directory = 'C:\Users\cshan\Desktop\PLAN-E'
+commands = [
+  "Write-Host '=== PLAN-E Git & Docs ===' -ForegroundColor Cyan",
+  "git status -sb",
+]

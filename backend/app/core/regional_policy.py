@@ -12,9 +12,10 @@ Key Global Compliance Capabilities:
 5. Regional Legal Disclosures rendered dynamically into consumer interfaces.
 """
 
-from typing import Dict, Optional
+from typing import Any, Dict, Optional
 from decimal import Decimal, ROUND_HALF_UP
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 
 
 class RegionalPolicy(BaseModel):
@@ -157,15 +158,90 @@ REGIONAL_PRESETS: Dict[str, RegionalPolicy] = {
 
 
 class RegionalPolicyManager:
-    """Singleton manager for resolving and configuring regional policies."""
+    """Manager for resolving and persisting active regional compliance policies."""
 
     _active_region_override: Optional[str] = None
+    _ACTIVE_SETTING_KEY = "active_region"
+    _REDIS_KEY = "plane:compliance:active_region"
 
     @classmethod
     def set_active_region(cls, region_code: str):
         code = region_code.upper()
         if code in REGIONAL_PRESETS:
             cls._active_region_override = code
+
+    @classmethod
+    async def load_persisted_region(
+        cls, db: Optional[Any] = None, redis_client: Optional[Any] = None
+    ) -> Optional[str]:
+        """Synchronize active regional policy override from Redis or PostgreSQL/SQLite."""
+        if redis_client is not None:
+            try:
+                cached = await redis_client.get(cls._REDIS_KEY)
+                if isinstance(cached, bytes):
+                    cached = cached.decode("utf-8")
+                if cached and cached.upper() in REGIONAL_PRESETS:
+                    cls._active_region_override = cached.upper()
+                    return cls._active_region_override
+            except Exception:
+                pass
+
+        if db is not None:
+            from app.models.compliance import RegionalPolicyOverride
+
+            row = (
+                await db.execute(
+                    select(RegionalPolicyOverride).where(
+                        RegionalPolicyOverride.setting_key == cls._ACTIVE_SETTING_KEY
+                    )
+                )
+            ).scalar_one_or_none()
+            if row and row.region_code and row.region_code.upper() in REGIONAL_PRESETS:
+                cls._active_region_override = row.region_code.upper()
+                if redis_client is not None:
+                    try:
+                        await redis_client.set(cls._REDIS_KEY, cls._active_region_override)
+                    except Exception:
+                        pass
+                return cls._active_region_override
+        return cls._active_region_override
+
+    @classmethod
+    async def persist_active_region(
+        cls,
+        region_code: str,
+        db: Optional[Any] = None,
+        redis_client: Optional[Any] = None,
+    ) -> RegionalPolicy:
+        """Persist active platform region override to DB and optional Redis for multi-worker sync."""
+        code = (region_code or "").strip().upper()
+        if code not in REGIONAL_PRESETS:
+            raise ValueError(f"Unsupported region code: {region_code}")
+        cls._active_region_override = code
+
+        if db is not None:
+            from app.models.compliance import RegionalPolicyOverride
+
+            row = (
+                await db.execute(
+                    select(RegionalPolicyOverride).where(
+                        RegionalPolicyOverride.setting_key == cls._ACTIVE_SETTING_KEY
+                    )
+                )
+            ).scalar_one_or_none()
+            if row is None:
+                db.add(RegionalPolicyOverride(setting_key=cls._ACTIVE_SETTING_KEY, region_code=code))
+            else:
+                row.region_code = code
+            await db.commit()
+
+        if redis_client is not None:
+            try:
+                await redis_client.set(cls._REDIS_KEY, code)
+            except Exception:
+                pass
+
+        return REGIONAL_PRESETS[code]
 
     @classmethod
     def get_policy(cls, region_code: Optional[str] = None) -> RegionalPolicy:

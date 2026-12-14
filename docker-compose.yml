@@ -5,19 +5,20 @@ services:
   # 1. PostgreSQL 15 Database Service
   # ============================================================================
   db:
-    image: postgres:15-alpine
+    image: postgres:15.8-alpine
     container_name: plane_postgres
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: ${POSTGRES_DB:-plane_db}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/sql/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
-      - ./backend/sql/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-plane_db}"]
       interval: 10s
@@ -35,21 +36,32 @@ services:
       dockerfile: Dockerfile
     container_name: plane_api
     restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
       - ENVIRONMENT=${ENVIRONMENT:-production}
-      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-plane_db}
-      - SECRET_KEY=${SECRET_KEY:-super-secret-jwt-key-for-plane-ota-development-change-in-prod}
-      - MAPBOX_ACCESS_TOKEN=${MAPBOX_ACCESS_TOKEN:-pk.eyJ1IjoicGxhbmUtdHJhdmVsIiwiYSI6ImNsdGVzdHRva2VuIn0.demo}
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/${POSTGRES_DB:-plane_db}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY is required}
+      - DEFAULT_CURRENCY=${DEFAULT_CURRENCY:-BDT}
+      - BACKEND_CORS_ORIGINS=${BACKEND_CORS_ORIGINS:-http://localhost,https://localhost,http://localhost:8000,http://127.0.0.1:8000}
+      - AUTO_SEED_DEMO_DATA=${AUTO_SEED_DEMO_DATA:-false}
+      - TRUST_PROXY_HEADERS=${TRUST_PROXY_HEADERS:-false}
+      - MAPBOX_ACCESS_TOKEN=${MAPBOX_ACCESS_TOKEN:-}
       - PLATFORM_FEE_PERCENTAGE=${PLATFORM_FEE_PERCENTAGE:-5.0}
       - DEFAULT_TAX_PERCENTAGE=${DEFAULT_TAX_PERCENTAGE:-8.5}
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     volumes:
-      - ./backend:/app
+      - ./backend/app:/app/app:ro
       - ./web_portal:/web_portal:ro
     ports:
-      - "${API_PORT:-8000}:8000"
+      - "127.0.0.1:${API_PORT:-8000}:8000"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 15s
@@ -60,20 +72,51 @@ services:
       - plane_network
 
   # ============================================================================
+  # 2b. Redis Shared Rate-Limit & Policy Cache Service
+  # ============================================================================
+  redis:
+    image: redis:7.4-alpine
+    container_name: plane_redis
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - plane_network
+
+  # ============================================================================
   # 3. Nginx Reverse Proxy & Web Portals (Vendor & Admin)
   # ============================================================================
   web:
-    image: nginx:alpine
+    image: nginx:1.27-alpine
     container_name: plane_web_proxy
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/nginx.tls.conf:/etc/nginx/nginx.tls.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/docker-entrypoint-tls.sh:/docker-entrypoint.d/40-enable-tls.sh:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
       - ./web_portal:/usr/share/nginx/html:ro
     ports:
       - "${WEB_PORT:-80}:80"
+      - "${WEB_TLS_PORT:-443}:443"
     depends_on:
       api:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
     networks:
       - plane_network
 

@@ -42,7 +42,7 @@ The platform enforces a strict domain and UI/UX separation between two distinct 
 
 ## 3. Project Roadmap & Sequential Phasing Tracker
 
-### Current Phase: **Phase 5: Production Hardening & Monetization**
+### Current Phase: **Phase 5: Production Hardening & Monetization (COMPLETED — Web-Only Launch Ready)**
 
 ```mermaid
 flowchart TD
@@ -50,7 +50,7 @@ flowchart TD
     P1 --> P2["Phase 2: Backend Development - The Core Engine (DONE)"]
     P2 --> P3["Phase 3: Frontend Development - Client & Vendor Apps (DONE)"]
     P3 --> P4["Phase 4: Cloud Infrastructure & Deployment (DONE)"]
-    P4 --> P5["Phase 5: Production Hardening & Monetization (PENDING)"]
+    P4 --> P5["Phase 5: Production Hardening & Monetization (DONE)"]
 ```
 
 | Phase | Description | Deliverables | Status |
@@ -60,7 +60,7 @@ flowchart TD
 | **Phase 2** | **Backend Development (The Core Engine)** | FastAPI modular app, separated Hotel vs. Resort query pipelines, Guide Bundling engine, Allocation inventory locks, 100% passing test suite. | **COMPLETED** |
 | **Phase 3** | **Frontend Development (Client & Web)** | Mobile UI (Flutter), dual-path search UI, Mapbox integration, Vendor/Admin portal interfaces. | **COMPLETED** |
 | **Phase 4** | **Cloud Infrastructure & Deployment** | Multi-stage Dockerfiles, Docker Compose orchestrations, `.env` config templates, deployment scripts. | **COMPLETED** |
-| **Phase 5** | **Production Hardening & Monetization** | Stripe payments, transactional emails, Alembic DB migrations, security lockdown (CORS, Secrets), and Consumer 'My Trips' wiring. | **PENDING** |
+| **Phase 5** | **Production Hardening & Monetization** | Pluggable payment lifecycle (`mock`, `stripe`, `sslcommerz`), webhook/confirm-payment/refund flow, Alembic baseline migration, security lockdown (CORS, Secrets, RBAC, OTP, idempotency), and Consumer 'My Trips' wiring. | **COMPLETED** |
 
 ---
 
@@ -162,7 +162,7 @@ flowchart TD
 - [x] **Phase 2:** Asynchronous FastAPI backend engine, separated Hotel/Resort search pipelines, Guide Bundling engine, row-level allocation locking, and 100% passing Pytest suite (10/10 tests).
 - [x] **Phase 3:** Flutter mobile app (Dual-path search, Mapbox integration, Guide Bundling sheet, Composite checkout), Vendor Allocation portal, and Admin Operations dashboard.
 - [x] **Phase 4:** Multi-stage `Dockerfile`, Nginx reverse proxy config, `docker-compose.yml`, `.env.example`, and one-click `deploy.sh` script verified.
-- [ ] **Phase 5.1:** **Financial Engine & Gateway:** Reserved for custom payment provider per user architectural design. Pluggable `PaymentGatewayInterface` and automated refund hooks established.
+- [x] **Phase 5.1:** **Financial Engine & Gateway:** Pluggable `PaymentGatewayInterface` (`MockRegionalPaymentGateway`, `StripePaymentGateway`, `SSLCommerzPaymentGateway`) wired end-to-end into `BookingService` (`create_intent`, `capture_or_confirm`, `confirm-payment`, HMAC-verified `/webhooks/{provider}`, refund-before-`REFUNDED`) with `payment_provider` & `payment_transaction_id` persisted on `Reservation`.
 - [x] **Phase 5.2:** **Consumer Portal ("My Trips"):** Live reservation dashboard wired up with booking vouchers, bundled guide cards, and instant cancellation & auto-refund actions.
 - [x] **Phase 5.3:** **Automated Communications:** Pluggable notification service dispatching booking confirmations, cancellations, host alerts, and guide alerts.
 - [x] **Phase 5.4:** **Security Lockdown:** Sliding-window IP rate limiting, production secret auditing, CORS whitelisting, and strict security HTTP headers (`X-Frame-Options`, `nosniff`, `Referrer-Policy`).
@@ -435,7 +435,7 @@ To balance rapid ongoing engineering with commercial market readiness, the repos
 
 ---
 
-## 11. Web-Only Launch Stack Review & Production Audit (November 2026)
+## 14. Web-Only Launch Stack Review & Production Audit (November 2026)
 
 ### A. Launch Scope & Platform Prioritization
 * **Strategy:** **Web-Only First Launch.** The native Flutter mobile application (`mobile_app/`) is deferred to Phase 2. The commercial launch targets standard browsers across **Desktop Web and Mobile Web** viewports via `web_portal/`.
@@ -487,3 +487,128 @@ To balance rapid ongoing engineering with commercial market readiness, the repos
 6. **Active Currency Configuration:** Bangladeshi Taka (`৳` / ISO code `BDT`) is configured as the active platform default currency across backend configuration (`config.py`), regional compliance policy (`regional_policy.py`), reservation data models, price quote calculations, and consumer/vendor/admin web portal UI interfaces.
 7. **Dhaka Regional Property Ecosystem:** All seed and demo accommodations, luxury retreats, and certified local guides are placed across premier business, diplomatic, and leisure destinations in Dhaka and Greater Dhaka (Gulshan-2 Diplomatic Zone, Banani Central, Ramna Heritage, Gazipur Bhawal Forest, and Mawa Padma Riverfront) with accurate GPS coordinates and localized descriptions.
 8. **Environment Flag:** Set `ENVIRONMENT=production` to ensure demo mock data auto-seeding is suppressed on startup.
+
+---
+
+## 15. M1–M4 Production Hardening, Phase 5.1 Payment Lifecycle & Warp Workspace Log (December 2026)
+
+### A. Summary of Implemented Changes
+1. **M1 — Railway Packaging, Runtime Config & `/health` DB Probe:**
+   * **`backend/app/core/config.py`:** Added `Settings.normalize_database_url` (`postgres://` / `postgresql://` → `postgresql+asyncpg://`), `Annotated[List[str], NoDecode]` `BACKEND_CORS_ORIGINS` parser (JSON array / CSV / list), fail-fast `validate_production_security()` raising `ValueError` for insecure/short `<32`-char `SECRET_KEY` and stripping `"*"` in `production`, plus `PAYMENT_PROVIDER`, `STRIPE_*`, `SSLCOMMERZ_*`, `S3_*`, and `AUTO_SEED_DEMO_DATA: bool = False`.
+   * **`backend/app/core/database.py` & `backend/alembic/env.py`:** Normalized `DATABASE_URL` prior to engine/Alembic initialization (with `%` → `%%` escaping for Alembic `ConfigParser` and conditional Windows sandbox `ProactorEventLoop` policy fallback in `env.py`).
+   * **`backend/app/main.py`:** Guarded `Base.metadata.create_all` & demo seeding in `lifespan` (`not is_production or settings.AUTO_SEED_DEMO_DATA`), added `resolve_cors_config()` (never pairing `"*"` with `allow_credentials=True` in production), added `404` `.exists()` checks on portal routes, and upgraded `GET /health` to execute `SELECT 1` (`200` connected / `503` disconnected).
+   * **Packaging & Env:** Added repo-root `Dockerfile` (bundling `backend/` → `/app/` and `web_portal/` → `/web_portal/` with dynamic `${PORT:-8000}`), `railway.toml` (`healthcheckPath = "/health"`), and `.dockerignore` (excluding `mobile_app/`, `*.db`, `plane.db`, `.env`, `backend/tests/`). Updated `backend/Dockerfile` (`${PORT:-8000}`), `nginx/Dockerfile` (copying `index.html`, `consumer/`, `vendor/`, `admin/`, `assets/`), `nginx/nginx.conf` (`/assets/` location), `docker-compose.yml` (`web` `wget` healthcheck + safe `ENVIRONMENT` default), and `.env.example` (`DEFAULT_CURRENCY=BDT` + payment/S3 guidance).
+
+2. **M2 — Phase 5.1 Payment Lifecycle, P0 Security/Concurrency Fixes & Alembic Baseline:**
+   * **`backend/app/models/booking.py` & `backend/app/schemas/booking.py`:** Added `payment_provider` (`String(50)`) and `payment_transaction_id` (`String(120)`) to `Reservation` & `ReservationResponse`, scoped `idempotency_key` uniqueness per `(user_id, idempotency_key)` (`uq_reservations_user_idempotency`), added `region_code` to quote/booking requests, added `platform_fee_percentage` & `tax_rate_percentage` to `PriceQuoteResponse`, and added `PaymentConfirmRequest`.
+   * **`backend/app/services/payment_gateway.py`:** Added config-driven `StripePaymentGateway` (including HMAC-SHA256 `Stripe-Signature` verification) and `SSLCommerzPaymentGateway` alongside `MockRegionalPaymentGateway`, with `PaymentGatewayFactory.get_active_gateway(provider=...)` raising `ValueError` on unknown providers or missing production secrets.
+   * **`backend/app/services/booking_service.py` & `backend/app/api/v1/endpoints/bookings.py`:**
+     * Wired `create_intent` + `capture_or_confirm` into `create_reservation` (`PENDING`/`UNPAID` when `requires_action`/`pending`, `CONFIRMED`/`PAID` when `succeeded`).
+     * Added `POST /api/v1/bookings/{reservation_id}/confirm-payment` and `POST /api/v1/bookings/webhooks/{provider}` with state guards.
+     * Moved `gateway.process_refund(...)` **before** committing `CANCELLED`/`REFUNDED` or releasing inventory in `cancel_reservation` (raising `502` and preserving `PAID` if refund fails).
+     * Replaced `with_for_update()`-only locking with deterministic sorted room lock order + atomic conditional SQL `UPDATE` (`WHERE (total_allocated - booked_count) >= qty` / `is_booked = False`) preventing concurrent overbooking on both SQLite and PostgreSQL.
+     * Scoped `idempotency_key` lookup by `(idempotency_key, user_id)` and wired `X-Region-Code` / `cf-ipcountry` headers into quote & booking regional calculations.
+   * **Auth, OTP & `/guides` RBAC (`schemas/user.py`, `auth_service.py`, `endpoints/guides.py`):**
+     * Enforced `password` `min_length=8` on `UserCreate` and locked `POST /api/v1/auth/register` to `UserRole.CUSTOMER`.
+     * Suppressed `dev_code_hint` when `ENVIRONMENT == "production"`, enforced `OTPVerification.purpose == req.purpose`, and blocked `is_active == False` users on `otp/verify`.
+     * Locked `POST`/`PATCH`/`DELETE`/`availabilities` on `/api/v1/guides` to `get_current_active_vendor` (`VENDOR`/`ADMIN`) with vendor ownership checks, admin-only `is_verified=True`, and booking-reference delete protection (`400`).
+   * **Alembic Baseline (`backend/alembic/versions/20260905_0001_initial_schema.py`):** Populated full 13-table `upgrade()` and `downgrade()` (`revision = '20260905_0001_initial_schema'`), verified via clean-slate `upgrade head` → `downgrade base` → `upgrade head`.
+
+3. **M3 — Web Portal Fixes & Warp Terminal Split-Pane Automation:**
+   * **`web_portal/admin/index.html`:** Replaced remaining `₹` symbols (`lines 1029, 1499`) with `৳` (`0` INR symbols across `web_portal/`).
+   * **`web_portal/vendor/index.html`:** Fixed `handleVendorLogout()` to null-guard and reset `allocationTableBody`, `vendorPropertiesList`, and `guideRosterList`.
+   * **`web_portal/consumer/index.html`:** Guarded `dev_code_hint` toast behind loopback hostname and non-null/non-`"undefined"` checks.
+   * **Warp Split Panes (`scripts/warp/plane_workspace.toml` & `scripts/warp/open_plane_panes.ps1`):**
+     * Deployed to `%APPDATA%\warp\Warp\data\tab_configs\plane_workspace.toml` and launched via `warp://tab_config/plane_workspace?new_window=true` (Windows Warp `Oz v0.2026.11.18.08.17.stable_06` disables `warpctrl` local control with `code=no_instance`).
+     * **4 Dedicated Split Panes:**
+       1. `api_server` (`C:\Users\cshan\Desktop\PLAN-E\backend`): `python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload`
+       2. `test_runner` (`C:\Users\cshan\Desktop\PLAN-E\backend`): `python -m pytest tests/ -v`
+       3. `health_probes` (`C:\Users\cshan\Desktop\PLAN-E`): PowerShell ready for `/health` and E2E curl probes
+       4. `git_docs` (`C:\Users\cshan\Desktop\PLAN-E`): `git status -sb`
+
+### B. Automated Verification Summary
+* **Command Run (from `C:\Users\cshan\Desktop\PLAN-E\backend`):**
+  ```powershell
+  python -m pytest tests -v -p no:cacheprovider --tb=short
+  ```
+* **Result:** **`203 passed in 146.83s (0:02:26)`** (`0` failed, `0` skipped), covering unit, security, rate-limit, regional policy, payment gateway, DB isolation, Railway/Docker config, Web Portal static checks (`13/13`), E2E harness smoke (`7/7`), and the 108-case Tiers 1–4 E2E suite (`test_phase5_e2e.py`, including 5-way concurrent booking isolation and clean-slate Alembic `upgrade`/`downgrade`/`upgrade` roundtrip).
+* **Invariants Verified:** `backend/plane.db` unchanged (`git diff -- backend/plane.db` empty; SHA-256 `C678AFB22C730ECA987A3B26A878D6504E32DF68D5E59C8929F697286880F379`), `mobile_app/` untouched, and no `.env` file committed or created in repo root or `backend/`.
+
+### C. Remaining Host / Deployment Next Steps
+1. **Docker & Compose Build Verification:** Docker Desktop / CLI is not installed on this Windows host; run `docker build -t plane-railway-test .` and `docker compose config -q` on a Docker-enabled Linux/CI host or push to Railway.
+2. **Railway Production Environment Variables:** Configure `SECRET_KEY` (`>=32` random chars), `DATABASE_URL` (auto-injected by Railway Postgres), `ENVIRONMENT=production`, `BACKEND_CORS_ORIGINS`, `PAYMENT_PROVIDER` + live merchant secrets (`STRIPE_*` / `SSLCOMMERZ_*`), and optional `S3_*` / R2 credentials.
+3. **Commit & Push:** Review `git status` and commit the M1–M4 / E2E changes to `main` (and sync `production` when ready to deploy).
+
+---
+
+## 16. Full-Stack Cybersecurity Audit & Readiness Evaluation (December 7, 2026)
+
+### A. Audit Outputs & Integrity
+* **Read-Only Audit Completed:** Three cybersecurity expert subagents audited `138` primary files across Backend, Web Portals, Flutter Mobile App, Nginx, and Docker/Deploy configs (`VULNERABILITY_AUDIT_REPORT.md` + `security_audit_logs/expert1_auth_rbac_infra.md`, `expert2_payments_bookings_data.md`, `expert3_web_mobile_nginx.md`). Zero application source files were modified (`backend/plane.db` SHA-256 unchanged: `C678AFB22C730ECA987A3B26A878D6504E32DF68D5E59C8929F697286880F379`).
+* **Verified Finding Counts (`60` Total):** **`4` Critical**, **`17` High**, **`24` Medium**, **`15` Low**:
+  * **Expert 1 (Auth, RBAC, Compliance & Infra — `16`):** `1` Critical (`FINDING-E1-04`: `purpose="recovery"` OTP replay & privileged `ADMIN`/`VENDOR` JWT issuance without `new_password`), `6` High (`TRUST_PROXY_HEADERS=True` rate-limit spoofing/DoS, `verify_otp` TOCTOU, cross-tenant `link_guide_to_resort` BOLA, auto-seeding/demo creds, Alembic `reservations.expires_at` drift, `docker-compose.yml`/`deploy.sh` exposed DB/API & `.env` handling), `6` Medium, `3` Low.
+  * **Expert 2 (Payments, Bookings & Data Integrity — `22`):** `0` Critical, `6` High (`cancel_reservation` missing row lock & post-check-in 100% refund, payment verification/currency/provider/webhook gaps, client-controlled `X-Region-Code`/`CF-IPCountry` fee arbitrage, unbounded date-range/in-memory DoS, `schema.sql` drift vs. ORM models), `9` Medium, `7` Low (including coverage blind spots and tests codifying insecure behavior).
+  * **Expert 3 (Web Portals, Flutter Mobile & Nginx — `22`):** `3` Critical (`app_state.dart`, `home_screen.dart`, `my_trips_screen.dart`, `auth_bottom_sheet.dart`: hardcoded `john.doe@example.com` / `Password123!`, silent auto-login fallback, discarded login form inputs), `5` High (permissive CSP / missing TLS & HSTS, Stored XSS in `consumer/index.html` & `admin/index.html`, `localStorage` JWTs/PII, cleartext HTTP API URLs in `api_service.dart`, `usesCleartextTraffic="true"` in `AndroidManifest.xml`), `9` Medium, `5` Low.
+
+### B. Readiness & Test Baseline Verification
+* **Verdict:** **NOT production-ready / NOT solid.** Passing `pytest` and audit report verification gates do not mitigate the 4 Critical and 17 High open vulnerabilities.
+* **Checks Executed (`backend/`):** `python -m pytest -v` exited `0` (**`242 passed, 3 xfailed, 0 failed, 0 skipped`** in `155.22s`). The 3 strict `xfail`s in `backend/tests/e2e/test_6gate_beta_audit.py` remain unimplemented (guide substitution, `/admin/bookings` override + `audit_logs`, mobile `idempotency_key`).
+* **Checks Not Run on Windows Host:** `flutter test` (`flutter`/`dart` unavailable; `mobile_app/test/widget_test.dart` is a 9-line smoke test), `docker`, `nginx`, PostgreSQL, and live services (no listeners on `80, 443, 5432, 8000, 8080, 3000`).
+* **Test Blind Spots:** `pytest` runs on SQLite (`aiosqlite`, which ignores `SELECT ... FOR UPDATE`) + mocked gateways and explicitly asserts some insecure behaviors (unsigned/amount-less webhooks, `X-Region-Code` fee arbitrage, spoofable proxy headers, `PENDING` booking reviews, weak static portal assertions).
+
+### C. Next Session Remediation Priorities (Paused by User)
+1. **P0 Critical Fixes:** Fix `auth_service.py` OTP recovery commit/reset/role rules (`FINDING-E1-04`), and remove hardcoded credentials/auto-login bypasses in `mobile_app` (`FINDING-E3-12`, `E3-16`, `E3-18`).
+2. **P1 High Fixes (Backend/Infra):** Lock `cancel_reservation` & cancellation window rules (`E2-01`/`E2-02`), harden payment webhook/currency/provider validation (`E2-03`), derive regional policy server-side (`E2-04`), bound date-range queries (`E2-10`), default `TRUST_PROXY_HEADERS=False` (`E1-01`), fix `link_guide_to_resort` BOLA (`E1-08`), sync Alembic/`schema.sql` (`E1-13`/`E2-17`), and lock down `docker-compose.yml`/`deploy.sh` (`E1-15`).
+3. **P1 High Fixes (Web/Nginx/Mobile):** Escape XSS sinks in `consumer/index.html` & `admin/index.html` (`E3-06`), harden Nginx TLS/CSP (`E3-01`), address `localStorage` token exposure (`E3-07`), and enforce HTTPS / release hardening in `mobile_app` (`E3-13`, `E3-19`).
+
+---
+
+## 17. Security Remediation Stage 1 & Stage 2 Closure (December 8–11, 2026)
+
+### A. Stage 1 & Track A (Backend, Infra, Nginx TLS, Redis & PostgreSQL MVCC CI)
+* **Backend Core Security:** Hardened CORS allowlists (`BACKEND_CORS_ORIGINS`), OTP single-use/role/recovery controls (`auth_service.py`), `.with_for_update()` cancellation locking + cooling-off rules, fail-closed webhooks/callbacks (`booking_service.py`), property-derived regional jurisdiction, rate-limiter CIDR proxy verification + optional `REDIS_URL` multi-worker shared counters (`rate_limit.py`), DB/Redis persisted regional policy overrides (`regional_policy_overrides` ORM/SQL/Alembic `20261211_0003`), and admin `PUT /api/v1/compliance/policy`.
+* **Nginx & Compose TLS (`E3-02`):** Added `nginx/conf.d/security_headers.conf`, `nginx/conf.d/routes.conf`, `nginx/conf.d/subdomain_portals.conf.template`, `nginx/nginx.tls.conf` (TLS 1.2/1.3 + `301` redirect + HSTS), `nginx/docker-entrypoint-tls.sh`, and `redis:7.4-alpine` service in `docker-compose.yml`.
+* **CI Matrix (`.github/workflows/ci.yml`):** Added automated GitHub Actions jobs for SQLite + Alembic, PostgreSQL 15.8 MVCC + Redis 7.4 concurrency tests (`TEST_DATABASE_URL`), Nginx `nginx -t` (HTTP & TLS), and Flutter `analyze` / `test`.
+
+### B. Track B (Web Portals Strict CSP, Self-Hosted Assets & Per-Portal Cookies)
+* **Self-Hosted Compilation & Assets (`E1-14`, `E3-01`, `E3-04`, `E3-08`):** Removed all external CDNs (`cdn.tailwindcss.com`, `cdnjs.cloudflare.com`, `unpkg.com`, `fonts.googleapis.com`) and all inline `<style>`, `<script>`, and `on*=` attributes across `/`, `/consumer`, `/vendor`, and `/admin`. Compiled purged `web_portal/assets/css/tailwind.min.css`, vendored `Plus Jakarta Sans`, Font Awesome `6.4.0`, and Leaflet `1.9.4` under `web_portal/assets/`, moved logic into `portal-common.js` + `{hub,consumer,vendor,admin}.js`, and enforced `script-src 'self'; style-src 'self'` across both FastAPI and Nginx.
+* **Per-Portal Cookie & CSRF Auth (`E3-07`, `E3-08`):** Eliminated `localStorage` bearer tokens & user PII (`plane_*_token`, `plane_*_user`, `plane_user_info`) across all portals. Added `X-Portal-Context`-scoped `HttpOnly; SameSite=Strict` cookies (`plane_consumer_session`, `plane_vendor_session`, `plane_admin_session`) paired with matching CSRF double-submit cookies/headers (`plane_*_csrf` <-> `X-CSRF-Token`) in `app/api/deps.py`, `app/api/v1/endpoints/auth.py`, and `portal-common.js`.
+
+### C. Track C (Flutter Mobile & Android Hardening `E3-12`–`E3-22`)
+* **Auth & Secure Storage:** Removed `loginAsBetaUser()` and hardcoded credentials (`Password123!`, `john.doe@example.com`), wired real `AuthBottomSheet` form validation + OTP/recovery controllers to `/auth/*`, introduced `SessionStorage` / `SecureSessionStorage` (`flutter_secure_storage`), disabled `IndexedStack` startup auto-login, added `AuthRequiredException` checkout gate, and added Profile display + Sign-Out in `HomeScreen` & `MyTripsScreen`.
+* **Transport, Models & Release Build:** Enforced HTTPS `API_BASE_URL` in `kReleaseMode` with `dart:io` SHA-256 certificate pinning hook (`API_CERT_SHA256`), UUID v4 `idempotency_key` on reservations, `Uri.encodeComponent` path encoding, safe error message extraction, honest `'PENDING'`/`'UNPAID'` model defaults and live currency/availability checks, `http(s)` URI filtering in `AppNetworkImage`, Android `allowBackup="false"` + strict `network_security_config.xml` (dev localhost isolated to `debug/`), production package `com.plane.travel`, externalized `key.properties` release signing + R8 shrinking, locally vendored `maplibre-gl@3.6.2` for Flutter Web, and unit/widget security tests in `mobile_app/test/widget_test.dart`.
+
+### D. Verification Snapshot & Pre-Launch Engineering Closure (2026-12-11)
+* **Phase 2 Deployment & Migration Hygiene:** Removed auto-seeded `02_seed.sql` from production `docker-compose.yml` into `docker-compose.dev.yml`, added `backend/docker-entrypoint.sh` (`alembic upgrade head`) to root and backend Dockerfiles, strengthened `deploy.sh` placeholder secret checks (`REPLACE_WITH_*`), and added idempotent `python -m app.scripts.bootstrap_admin`.
+* **Phase 5 Operations Parity (`audit_logs` + Guide Substitution):** Added `AuditLog` ORM/DDL/Alembic `20261212_0004_audit_logs_and_guide_substitution`, `/api/v1/admin/bookings`, `/api/v1/admin/bookings/{reservation_id}/override`, `/api/v1/admin/audit-logs`, and `/api/v1/bookings/{reservation_id}/guide/{decline,substitute}` — closing both remaining `xfail` gaps in `test_6gate_beta_audit.py`.
+* **Backend & Static Suite (`backend/`):** `python -m pytest tests/ -q --tb=short` -> **`263 passed in 223.75s`** (`0` failed, `0` skipped, `0` `xfail`; `backend/plane.db` SHA-256 unchanged `C678AFB22C730ECA987A3B26A878D6504E32DF68D5E59C8929F697286880F379`).
+* **Live `:8000` Stage 2 Probes:** `14 / 14` checks passed (strict CSP `'self'`, self-hosted `/assets/`, CORS origin rejection, per-portal cookies, and CSRF `403`/`200`).
+* **Not Run Locally (Toolchain Absent on Windows Host):** `flutter analyze` / `flutter test`, `docker`, `nginx -t`, and live PostgreSQL 15 MVCC (`postgres`) are automated in `.github/workflows/ci.yml` for Linux/CI execution.
+
+### E. Hosting & Cloudflare Edge Architecture (Updated December 13, 2026)
+* **Saved User Hosting Choice (24/7 Cloud, PC Can Stay Off, `$0/mo` Domain SSL & Hosting Priority):**
+  1. **Edge, Custom Domain DNS, SSL & Global CDN (`$0/mo`):** **Cloudflare Free Plan** — custom domain connection, `Full (Strict)` + `Always Use HTTPS` SSL, edge Cache Rule for `/assets/*` (fast global asset delivery), WAF/DDoS, and optional `10 GB` free **Cloudflare R2** (`S3_*` env vars).
+  2. **Managed PostgreSQL (`$0/mo`, Upgrades Without Migration):** **Neon Free PostgreSQL** (`neon.tech`, `512 MB`) — use `?ssl=require` instead of `?sslmode=require&channel_binding=require` so `asyncpg` connects cleanly (`config.py`).
+  3. **24/7 Always-On Container Origin (`$0/mo` Target -> Clean Upgrade Path):**
+     * **Primary Free 24/7 Compute (`$0/mo`):** **Oracle Cloud Infrastructure (OCI) Always Free ARM VM** (4 ARM vCPU / 24 GB RAM) running `docker compose up -d --build` + Cloudflare 15-year Origin Cert mounted at `nginx/certs/{fullchain,privkey}.pem`.
+     * **Managed Zero-Ops Upgrade/Fallback (`~$3.70–$5/mo`):** Root `Dockerfile` on **Fly.io** (`shared-cpu-1x` 512 MB, `WEB_CONCURRENCY=1`, `~$3.70/mo`) or **Railway Hobby** (`$5/mo`, `railway.toml`) paired with Neon PostgreSQL (`$0/mo`).
+     * **Scale-Up Path Later:** Bump container RAM/replicas (`fly scale` / VPS resize), attach free **Upstash Redis** (`REDIS_URL` for multi-worker `rate_limit.py`), enable **Cloudflare R2**, and switch `PAYMENT_PROVIDER=stripe` / `sslcommerz` + live `SMTP_*` / `SMS_*`.
+* **Architectural Constraint:** Plan-E's backend depends on native C extensions (`asyncpg`, `bcrypt`, `greenlet`) and a continuous `asyncio` hold-expiry loop, so Cloudflare acts as the **edge proxy in front of a Linux container origin** rather than running on Pyodide/WebAssembly Cloudflare Workers.
+* **Required Env Flags Behind Cloudflare Proxy (`rate_limit.py`):**
+  * `ENVIRONMENT=production`, `AUTO_SEED_DEMO_DATA=false`, `APP_PUBLIC_BASE_URL=https://<domain>`, `BACKEND_CORS_ORIGINS=https://<domain>,https://www.<domain>`
+  * `TRUST_PROXY_HEADERS=true` paired with Cloudflare's published IPv4/IPv6 CIDRs in `TRUSTED_PROXY_IPS` so `CF-Connecting-IP` extracts real client IPs without spoofing.
+  * Cloudflare Dashboard: `SSL/TLS` -> `Full (Strict)`, `Always Use HTTPS`, and a Cache Rule matching `/assets/*` (`Eligible for cache`).
+  * Post-deploy DB setup: `alembic upgrade head` (automatic via `docker-entrypoint.sh`) + `python -m app.scripts.bootstrap_admin`.
+
+### F. Web-Only Launch Focus & Live E2E Verification (December 13, 2026)
+* **Live `:8000` E2E Verification:** Executed full live smoke tests against `http://127.0.0.1:8000` (backed by isolated `backend/local_runtime.db`, `backend/plane.db` SHA-256 unchanged `C678AFB22C730ECA987A3B26A878D6504E32DF68D5E59C8929F697286880F379`) with zero `500` errors:
+  * **Core Site Flow (`36/36 passed`):** `/`, `/consumer`, `/vendor`, `/admin`, `/assets/*`, strict CSP (`script-src 'self'; style-src 'self'`), `/health`, Hotels/Resorts/Guides search, price quote (`459.80 BDT`), registration mass-assignment block, per-portal cookie + CSRF `403` guard, atomic booking + idempotency replay, My Trips, reviews, GDPR export, cancellation/refund, RBAC `403`, JWT logout revocation (`401`), Vendor properties list, and Admin `/admin/bookings` override + `audit_logs`.
+  * **Resort + Guide & Substitution Flow (`8/8 passed`):** Bundled `RESORT_WITH_GUIDE` quote & booking (`2194.50 BDT`), `/guide/decline` preserving `CONFIRMED` room stay (`SUBSTITUTION_PENDING`), `/guide/substitute` verified peer guide assignment, compliance policy (`GLOBAL`), and cancellation cleanup.
+  * **Pending Manual Check:** Automated browser UI automation via `chrome_devtools` MCP could not run in this session (MCP disconnected), so manual desktop + Chrome mobile DevTools (`Ctrl+Shift+M`) click-through across `/`, `/consumer`, `/vendor`, and `/admin` remains pending.
+* **v1.0 Scope Narrowed to Web Portals First:** User chose to focus on **Web Version (desktop + mobile web browsers)** first and defer Flutter/Android store signing.
+* **Web Hosting Next Actions Recorded:**
+  1. Manual desktop + mobile browser console/CSP check on `:8000`.
+  2. Push to GitHub to run `.github/workflows/ci.yml` (`backend-sqlite`, `backend-postgres-mvcc`, `nginx-validation`).
+  3. Deploy via **Path A (`$0/mo` Oracle Cloud Always Free ARM VM + `docker-compose.yml` + Cloudflare 15-yr Origin Cert in `nginx/certs/`)** OR **Path B (Fly.io/Railway + Neon Free PostgreSQL `?ssl=require` + Cloudflare Free)**.
+  4. Note on `docker-compose.yml` (`services.api`): before running `docker compose up -d --build` in Path A, add `env_file: [.env]` or forward `SMTP_*`, `PAYMENT_PROVIDER`, `STRIPE_*`/`SSLCOMMERZ_*`, `APP_PUBLIC_BASE_URL`, and `TRUSTED_PROXY_IPS` under `api.environment` so the container receives `.env` secrets.
+  5. Configure live `PAYMENT_PROVIDER` (`stripe` or `sslcommerz`) + `SMTP_*` (since `ALLOW_CONSOLE_NOTIFICATIONS_IN_PROD=False`), set `ENVIRONMENT=production` + `SECRET_KEY` (`>= 32` chars) + Cloudflare `TRUST_PROXY_HEADERS=true`/`TRUSTED_PROXY_IPS`, then run `python -m app.scripts.bootstrap_admin --email ... --password ...` (`>= 12` chars).

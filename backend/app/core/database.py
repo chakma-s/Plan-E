@@ -1,11 +1,13 @@
 from typing import AsyncGenerator
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool, QueuePool
 
-from app.core.config import settings
+from app.core.config import Settings, settings
 
 # Determine pool type based on DB dialect (NullPool for SQLite, QueuePool for Postgres)
-is_sqlite = settings.DATABASE_URL.startswith("sqlite")
+database_url = Settings.normalize_database_url(settings.DATABASE_URL)
+is_sqlite = database_url.startswith("sqlite")
 
 engine_kwargs = {
     "echo": False,
@@ -23,7 +25,14 @@ else:
         "poolclass": NullPool,
     })
 
-engine = create_async_engine(settings.DATABASE_URL, **engine_kwargs)
+engine = create_async_engine(database_url, **engine_kwargs)
+
+if is_sqlite:
+    @event.listens_for(engine.sync_engine, "connect")
+    def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,
@@ -32,6 +41,11 @@ AsyncSessionLocal = async_sessionmaker(
     autocommit=False,
     autoflush=False,
 )
+
+
+def escape_like_pattern(raw: str) -> str:
+    """Escape SQL LIKE/ILIKE metacharacters ('\\', '%', '_') safely."""
+    return raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/models.dart';
 import '../providers/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_network_image.dart';
+import '../widgets/auth_bottom_sheet.dart';
 import 'booking_success_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -178,7 +180,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           ),
                         ),
                         Text(
-                          "\$${guide.dailyRate.toStringAsFixed(0)}",
+                          formatCurrency(guide.dailyRate, quote.currency, decimals: 0),
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppTheme.guideGold),
                         ),
                       ],
@@ -204,25 +206,25 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   const SizedBox(height: 12),
                   _buildPriceRow(
                     "Room Subtotal (${quote.totalNights} nights)",
-                    "\$${quote.roomSubtotal.toStringAsFixed(2)}",
+                    formatCurrency(quote.roomSubtotal, quote.currency),
                   ),
                   if (guide != null) ...[
                     const SizedBox(height: 8),
                     _buildPriceRow(
                       "Local Guide Fee (1 Day Bundled)",
-                      "\$${quote.guideSubtotal.toStringAsFixed(2)}",
+                      formatCurrency(quote.guideSubtotal, quote.currency),
                       color: AppTheme.guideGold,
                     ),
                   ],
                   const SizedBox(height: 8),
                   _buildPriceRow(
                     "Platform Service Fee (5%)",
-                    "\$${quote.platformFee.toStringAsFixed(2)}",
+                    formatCurrency(quote.platformFee, quote.currency),
                   ),
                   const SizedBox(height: 8),
                   _buildPriceRow(
                     "Estimated Lodging Tax (8.5%)",
-                    "\$${quote.taxAmount.toStringAsFixed(2)}",
+                    formatCurrency(quote.taxAmount, quote.currency),
                   ),
                   const Divider(height: 24),
                   Row(
@@ -233,7 +235,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
                       ),
                       Text(
-                        "\$${quote.totalAmount.toStringAsFixed(2)} USD",
+                        formatCurrency(quote.totalAmount, quote.currency),
                         style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: themeColor),
                       ),
                     ],
@@ -241,6 +243,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ],
               ),
             ),
+            if (!quote.isAvailable) ...[
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppTheme.error.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppTheme.error.withOpacity(0.4)),
+                ),
+                child: Text(
+                  quote.unavailabilityReason?.trim().isNotEmpty == true
+                      ? quote.unavailabilityReason!
+                      : 'Selected inventory is no longer available for these dates.',
+                  style: const TextStyle(color: AppTheme.error, fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
             const SizedBox(height: 30),
 
             // Submit Booking Action
@@ -249,7 +269,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               height: 52,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: themeColor),
-                onPressed: isProcessing ? null : () => _submitReservation(context, state),
+                onPressed: (isProcessing || !quote.isAvailable)
+                    ? null
+                    : () => _submitReservation(context, state),
                 child: isProcessing
                     ? const SizedBox(
                         height: 20,
@@ -262,7 +284,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           const Icon(Icons.lock_outline, size: 18),
                           const SizedBox(width: 8),
                           Text(
-                            "Confirm & Pay \$${quote.totalAmount.toStringAsFixed(2)}",
+                            quote.isAvailable
+                                ? "Confirm & Book ${formatCurrency(quote.totalAmount, quote.currency)}"
+                                : "Dates Unavailable",
                             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                           ),
                         ],
@@ -312,6 +336,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Future<void> _submitReservation(BuildContext context, AppState state) async {
+    if (!state.isAuthenticated) {
+      final loggedIn = await AuthBottomSheet.show(context);
+      if (!loggedIn || !state.isAuthenticated) {
+        return;
+      }
+    }
+
     setState(() {
       isProcessing = true;
     });
@@ -324,10 +355,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           MaterialPageRoute(builder: (ctx) => BookingSuccessScreen(reservation: reservation)),
         );
       }
+    } on AuthRequiredException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(backgroundColor: AppTheme.error, content: Text(e.message)),
+        );
+        await AuthBottomSheet.show(context);
+      }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(backgroundColor: AppTheme.error, content: Text(e.toString())),
+          SnackBar(backgroundColor: AppTheme.error, content: Text(e.toString().replaceFirst('Exception: ', ''))),
         );
       }
     } finally {

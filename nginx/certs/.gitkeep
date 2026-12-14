@@ -1,0 +1,1 @@
+# Place TLS certificates (fullchain.pem, privkey.pem) here for Nginx HTTPS activation.

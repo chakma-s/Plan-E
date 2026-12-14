@@ -17,7 +17,14 @@ from app.schemas.user import (
     Token,
     UserResponse,
 )
-from app.core.security import get_password_hash, verify_password, create_access_token
+from app.core.config import settings
+from app.core.security import (
+    get_password_hash,
+    verify_password,
+    create_access_token,
+    hash_otp_code,
+    verify_otp_code_hash,
+)
 from app.services.notification_service import NotificationService
 
 
@@ -34,6 +41,13 @@ class AuthService:
         result = await db.execute(stmt)
         return result.scalar_one_or_none()
 
+    @staticmethod
+    def normalize_phone(phone: Optional[str]) -> Optional[str]:
+        if not phone:
+            return None
+        cleaned = "".join(ch for ch in phone.strip() if ch.isdigit() or ch == "+")
+        return cleaned or None
+
     @classmethod
     async def register_user(cls, db: AsyncSession, user_in: UserCreate) -> User:
         existing = await cls.get_user_by_email(db, user_in.email)
@@ -42,13 +56,24 @@ class AuthService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="User with this email already exists."
             )
-        
+
+        norm_phone = cls.normalize_phone(user_in.phone_number)
+        if norm_phone:
+            phone_dup = (
+                await db.execute(select(User.id).where(User.phone_number == norm_phone).limit(1))
+            ).scalar_one_or_none()
+            if phone_dup:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="User with this phone number already exists.",
+                )
+
         user = User(
             email=user_in.email.lower().strip(),
             password_hash=get_password_hash(user_in.password),
             full_name=user_in.full_name,
-            phone_number=user_in.phone_number,
-            role=user_in.role,
+            phone_number=norm_phone,
+            role=UserRole.CUSTOMER,
             is_active=True,
             is_verified=False,
         )
@@ -57,10 +82,15 @@ class AuthService:
         await db.refresh(user)
         return user
 
+    # Dummy precomputed bcrypt hash for constant-time unknown-user authentication
+    _DUMMY_BCRYPT_HASH = "$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.d8xYq0O2H2p6W2"
+
     @classmethod
     async def authenticate_user(cls, db: AsyncSession, login_in: UserLogin) -> User:
         user = await cls.get_user_by_email(db, login_in.email)
-        if not user or not verify_password(login_in.password, user.password_hash):
+        candidate_hash = user.password_hash if (user and user.password_hash.startswith("$2")) else cls._DUMMY_BCRYPT_HASH
+        pw_ok = verify_password(login_in.password, candidate_hash)
+        if not user or not user.password_hash.startswith("$2") or not pw_ok:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid email or password."
@@ -116,12 +146,21 @@ class AuthService:
             raise HTTPException(status_code=400, detail="Invalid phone number format.")
 
         if req.purpose == "recovery":
-            user_stmt = select(User).where(
-                or_(User.email == clean_target.lower(), User.phone_number == clean_target)
+            user_filter = (
+                User.email == clean_target.lower()
+                if channel == "email"
+                else User.phone_number == clean_target
             )
-            user_res = await db.execute(user_stmt)
-            if not user_res.scalar_one_or_none():
-                raise HTTPException(status_code=404, detail="No registered account found with this target.")
+            user_res = await db.execute(select(User).where(user_filter))
+            if not user_res.scalars().first():
+                # Uniform non-enumerating response prevents account discovery
+                return SendOTPResponse(
+                    message=f"If an account matches this target, a verification code has been dispatched via {channel.upper()}.",
+                    target=clean_target,
+                    channel=channel,
+                    expires_in_seconds=600,
+                    dev_code_hint=None,
+                )
 
         # Invalidate any prior active OTPs for this target
         stmt_inv = (
@@ -136,14 +175,14 @@ class AuthService:
         )
         await db.execute(stmt_inv)
 
-        # Generate cryptographically secure 6-digit numeric OTP
+        # Generate cryptographically secure 6-digit numeric OTP and store HMAC digest
         otp_code = f"{secrets.randbelow(900000) + 100000}"
         expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
 
         otp_record = OTPVerification(
             target=clean_target,
             channel=channel,
-            otp_code=otp_code,
+            otp_code=hash_otp_code(clean_target, otp_code),
             purpose=req.purpose,
             expires_at=expires_at,
             is_used=False,
@@ -160,12 +199,14 @@ class AuthService:
             purpose=req.purpose,
         )
 
+        env_norm = (settings.ENVIRONMENT or "").strip().lower()
+        show_hint = bool(settings.EXPOSE_DEV_OTP_HINT) and env_norm in ("development", "local", "testing")
         return SendOTPResponse(
             message=f"Verification code successfully dispatched via {channel.upper()}.",
             target=clean_target,
             channel=channel,
             expires_in_seconds=600,
-            dev_code_hint=otp_code,
+            dev_code_hint=otp_code if show_hint else None,
         )
 
     @classmethod
@@ -175,14 +216,17 @@ class AuthService:
         clean_target = raw_target.lower() if channel == "email" else "".join(ch for ch in raw_target if ch.isalnum() or ch == "+")
         provided_code = req.otp_code.strip()
 
-        # Look up valid, unexpired, unused OTP
+        # Look up valid, unexpired, unused OTP under max attempt cap
+        now_utc = datetime.now(timezone.utc)
         stmt = (
             select(OTPVerification)
             .where(
                 and_(
                     OTPVerification.target == clean_target,
+                    OTPVerification.purpose == req.purpose,
                     OTPVerification.is_used == False,
-                    OTPVerification.expires_at >= datetime.now(timezone.utc),
+                    OTPVerification.attempts < 5,
+                    OTPVerification.expires_at >= now_utc,
                 )
             )
             .order_by(OTPVerification.created_at.desc())
@@ -190,32 +234,91 @@ class AuthService:
         res = await db.execute(stmt)
         otp_record = res.scalars().first()
 
-        if not otp_record or otp_record.otp_code != provided_code:
+        if not otp_record or not verify_otp_code_hash(clean_target, provided_code, otp_record.otp_code):
             if otp_record:
-                otp_record.attempts += 1
-                if otp_record.attempts >= 5:
-                    otp_record.is_used = True
+                await db.execute(
+                    update(OTPVerification)
+                    .where(OTPVerification.id == otp_record.id, OTPVerification.is_used == False)
+                    .values(attempts=OTPVerification.attempts + 1)
+                )
+                await db.execute(
+                    update(OTPVerification)
+                    .where(
+                        OTPVerification.id == otp_record.id,
+                        OTPVerification.attempts >= 5,
+                    )
+                    .values(is_used=True)
+                )
                 await db.commit()
             raise HTTPException(status_code=400, detail="Invalid or expired verification code.")
 
-        # Mark OTP as successfully redeemed
-        otp_record.is_used = True
+        if req.purpose == "recovery" and not req.new_password:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="new_password is required for password recovery.",
+            )
 
-        # Find or create traveler user
-        user_stmt = select(User).where(
-            or_(User.email == clean_target.lower(), User.phone_number == clean_target)
+        # Find user strictly by channel before committing OTP redemption
+        user_filter = (
+            User.email == clean_target.lower()
+            if channel == "email"
+            else User.phone_number == clean_target
         )
-        user_res = await db.execute(user_stmt)
-        user = user_res.scalar_one_or_none()
+        user_res = await db.execute(select(User).where(user_filter))
+        matched_users = user_res.scalars().all()
+        if len(matched_users) > 1:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Account lookup ambiguous for this phone number. Please sign in with email.",
+            )
+        user = matched_users[0] if matched_users else None
+
+        if user and not user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Account is inactive.",
+            )
+
+        if user and user.role in (UserRole.ADMIN, UserRole.VENDOR):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Privileged accounts must authenticate with email and password.",
+            )
+
+        # Atomic conditional OTP redemption eliminates TOCTOU replay races
+        if otp_record.expires_at is None:
+            raise HTTPException(status_code=400, detail="Invalid or expired verification code.")
+        exp_utc = (
+            otp_record.expires_at.replace(tzinfo=timezone.utc)
+            if otp_record.expires_at.tzinfo is None
+            else otp_record.expires_at
+        )
+        if exp_utc < now_utc:
+            raise HTTPException(status_code=400, detail="Invalid or expired verification code.")
+
+        redeem_res = await db.execute(
+            update(OTPVerification)
+            .where(
+                OTPVerification.id == otp_record.id,
+                OTPVerification.is_used == False,
+                OTPVerification.attempts < 5,
+            )
+            .values(is_used=True)
+            .execution_options(synchronize_session=False)
+        )
+        if redeem_res.rowcount != 1:
+            await db.rollback()
+            raise HTTPException(status_code=400, detail="Invalid or expired verification code.")
 
         if req.purpose == "recovery":
             if not user:
+                await db.rollback()
                 raise HTTPException(status_code=404, detail="User account not found for password recovery.")
-            if req.new_password:
-                user.password_hash = get_password_hash(req.new_password)
-                user.is_verified = True
-                await db.commit()
-                await db.refresh(user)
+            user.password_hash = get_password_hash(req.new_password)
+            user.is_verified = True
+            user.token_version = getattr(user, "token_version", 0) + 1
+            await db.commit()
+            await db.refresh(user)
         else:
             if not user:
                 # Instant frictionless account creation for new traveler
@@ -242,7 +345,10 @@ class AuthService:
                 await db.refresh(user)
 
         # Issue signed JWT session token
-        access_token = create_access_token(subject=str(user.id))
+        access_token = create_access_token(
+            subject=str(user.id),
+            token_version=getattr(user, "token_version", 0),
+        )
         return Token(
             access_token=access_token,
             token_type="bearer",

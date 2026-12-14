@@ -76,7 +76,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (!state.isAuthenticated) {
                   AuthBottomSheet.show(context);
                 } else {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Already logged in")));
+                  setState(() {
+                    currentNavIndex = 2;
+                  });
                 }
               },
             ),
@@ -93,17 +95,13 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
-      body: IndexedStack(
-        index: currentNavIndex,
-        children: [
-          // Explore Tab (conditional switch to avoid concurrent WebGL map instances)
-          state.activeJourney == JourneyType.hotel
+      body: currentNavIndex == 0
+          ? (state.activeJourney == JourneyType.hotel
               ? const HotelSearchScreen()
-              : const ResortSearchScreen(),
-          const MyTripsScreen(),
-          const Center(child: Text("Traveler Profile & Settings")),
-        ],
-      ),
+              : const ResortSearchScreen())
+          : currentNavIndex == 1
+              ? MyTripsScreen(onExploreTap: () => setState(() => currentNavIndex = 0))
+              : _buildProfileTab(context, state),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: AppTheme.getCardColor(context),
@@ -129,6 +127,112 @@ class _HomeScreenState extends State<HomeScreen> {
             BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: "Profile"),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildProfileTab(BuildContext context, AppState state) {
+    final user = state.currentUser;
+    if (!state.isAuthenticated || user == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.lock_person_outlined, size: 64, color: AppTheme.textMuted),
+              const SizedBox(height: 16),
+              Text(
+                'Sign in to your traveler profile',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.getTextColor(context),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Manage reservations, secure saved tokens, and sign out from any device.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppTheme.getSecondaryTextColor(context)),
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.brandColor,
+                  foregroundColor: Colors.black,
+                ),
+                onPressed: () => AuthBottomSheet.show(context),
+                child: const Text('Sign In / Register', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppTheme.getCardColor(context),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppTheme.getBorderColor(context)),
+            ),
+            child: Row(
+              children: [
+                const CircleAvatar(
+                  radius: 26,
+                  child: Icon(Icons.person, size: 28),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user.fullName,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.getTextColor(context),
+                        ),
+                      ),
+                      Text(
+                        user.email,
+                        style: TextStyle(fontSize: 13, color: AppTheme.getSecondaryTextColor(context)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.logout, color: AppTheme.error),
+              label: const Text(
+                'Sign Out',
+                style: TextStyle(color: AppTheme.error, fontWeight: FontWeight.w700),
+              ),
+              onPressed: () async {
+                await state.logout();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Signed out and session token revoked.')),
+                  );
+                }
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
