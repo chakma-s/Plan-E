@@ -1,4 +1,5 @@
 import ipaddress
+import re
 import uuid
 import secrets
 from datetime import datetime, timezone, timedelta
@@ -43,12 +44,21 @@ class AuthService:
         result = await db.execute(stmt)
         return result.scalar_one_or_none()
 
-    @staticmethod
-    def normalize_phone(phone: Optional[str]) -> Optional[str]:
+    _BD_LOCAL_MOBILE_RE = re.compile(r"^01[3-9]\d{8}$")
+    _BD_CC_MOBILE_RE = re.compile(r"^8801[3-9]\d{8}$")
+
+    @classmethod
+    def normalize_phone(cls, phone: Optional[str]) -> Optional[str]:
         if not phone:
             return None
         cleaned = "".join(ch for ch in phone.strip() if ch.isdigit() or ch == "+")
-        return cleaned or None
+        if not cleaned:
+            return None
+        if cls._BD_LOCAL_MOBILE_RE.fullmatch(cleaned):
+            return f"+880{cleaned[1:]}"
+        if cls._BD_CC_MOBILE_RE.fullmatch(cleaned):
+            return f"+{cleaned}"
+        return cleaned
 
     @classmethod
     async def register_user(cls, db: AsyncSession, user_in: UserCreate) -> User:
@@ -142,7 +152,7 @@ class AuthService:
             raise HTTPException(status_code=400, detail="Target email or phone number is required.")
 
         channel = "email" if "@" in raw_target else "phone"
-        clean_target = raw_target.lower() if channel == "email" else "".join(ch for ch in raw_target if ch.isalnum() or ch == "+")
+        clean_target = raw_target.lower() if channel == "email" else (cls.normalize_phone(raw_target) or "")
 
         if channel == "phone" and len(clean_target) < 7:
             raise HTTPException(status_code=400, detail="Invalid phone number format.")
@@ -215,7 +225,7 @@ class AuthService:
     async def verify_otp(cls, db: AsyncSession, req: VerifyOTPRequest) -> Token:
         raw_target = req.target.strip()
         channel = "email" if "@" in raw_target else "phone"
-        clean_target = raw_target.lower() if channel == "email" else "".join(ch for ch in raw_target if ch.isalnum() or ch == "+")
+        clean_target = raw_target.lower() if channel == "email" else (cls.normalize_phone(raw_target) or "")
         provided_code = req.otp_code.strip()
 
         # Look up valid, unexpired, unused OTP under max attempt cap

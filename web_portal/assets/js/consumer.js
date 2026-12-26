@@ -553,6 +553,7 @@ function handleBookingCallbackStatus(bookingStatus, code) {
 function openAuthModal() {
   updateAuthUI();
   switchAuthMode('otp');
+  syncSocialLoginButtons();
   document.getElementById('authModal').classList.remove('hidden');
 }
 
@@ -601,15 +602,42 @@ async function performLogin(email, password) {
 
 let oauthProvidersCache = null;
 
+async function fetchOAuthProviders() {
+  if (oauthProvidersCache) return oauthProvidersCache;
+  const res = await fetch(`${API_BASE}/auth/oauth/providers`);
+  const json = await res.json();
+  oauthProvidersCache = (json && json.data) || {};
+  return oauthProvidersCache;
+}
+
+async function syncSocialLoginButtons() {
+  try {
+    const providers = await fetchOAuthProviders();
+    const googleBtn = document.getElementById('socialGoogleBtn');
+    const googleBadge = document.getElementById('socialGoogleBadge');
+    const appleBtn = document.getElementById('socialAppleBtn');
+    const appleBadge = document.getElementById('socialAppleBadge');
+
+    if (googleBtn) {
+      googleBtn.classList.toggle('opacity-70', !providers.google);
+    }
+    if (googleBadge) {
+      googleBadge.classList.toggle('hidden', Boolean(providers.google));
+    }
+    if (appleBtn) {
+      appleBtn.classList.toggle('opacity-70', !providers.apple);
+    }
+    if (appleBadge) {
+      appleBadge.classList.toggle('hidden', Boolean(providers.apple));
+    }
+  } catch (_) {}
+}
+
 async function handleSocialLogin(provider) {
   if (String(provider || '').toLowerCase() === 'google') {
     try {
-      if (!oauthProvidersCache) {
-        const res = await fetch(`${API_BASE}/auth/oauth/providers`);
-        const json = await res.json();
-        oauthProvidersCache = (json && json.data) || {};
-      }
-      if (oauthProvidersCache.google) {
+      const providers = await fetchOAuthProviders();
+      if (providers.google) {
         showToast('Redirecting to Google sign-in...');
         window.location.assign(`${API_BASE}/auth/oauth/google/login`);
         return;
