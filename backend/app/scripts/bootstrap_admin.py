@@ -27,7 +27,8 @@ async def bootstrap_admin(email: str, password: str, full_name: str) -> None:
         if existing:
             existing.role = UserRole.ADMIN
             existing.is_active = True
-            existing.hashed_password = get_password_hash(password)
+            existing.is_verified = True
+            existing.password_hash = get_password_hash(password)
             existing.token_version = getattr(existing, "token_version", 0) + 1
             await db.commit()
             print(f"Updated existing administrator account: {normalized_email}")
@@ -36,9 +37,10 @@ async def bootstrap_admin(email: str, password: str, full_name: str) -> None:
         admin_user = User(
             email=normalized_email,
             full_name=full_name.strip() or "System Administrator",
-            hashed_password=get_password_hash(password),
+            password_hash=get_password_hash(password),
             role=UserRole.ADMIN,
             is_active=True,
+            is_verified=True,
         )
         db.add(admin_user)
         await db.commit()

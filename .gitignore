@@ -20,10 +20,11 @@ build/
 .idea/
 .vscode/
 
-# Local Env & Databases
+# Local Env, OAuth Client Secrets & Databases
 .env
 .env.*
 !.env.example
+client_secret*.json
 *.db
 *.db-*
 *.sqlite

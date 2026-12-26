@@ -23,13 +23,14 @@ from app.models import (
 
 
 async def init_db(db: AsyncSession):
-    # 1. Users (seeded password configurable via env, restricted strictly to local dev/testing)
+    # 1. Users (seeded password/admin email configurable via env, restricted strictly to local dev/testing)
     seed_pw = os.getenv("SEED_DEMO_PASSWORD") or "Password123!"
+    seed_admin_email = (os.getenv("SEED_ADMIN_EMAIL") or "").strip().lower() or "admin@plane-travel.com"
     pw_hash = get_password_hash(seed_pw)
 
     admin_user = User(
         id=uuid.UUID("a0000000-0000-0000-0000-000000000001"),
-        email="admin@plane-travel.com",
+        email=seed_admin_email,
         password_hash=pw_hash,
         full_name="System Administrator",
         phone_number="+1-555-0100",
